@@ -64,16 +64,22 @@ struct Points { w: [Vec<f64>; 3], n: usize, start: Vec<u32>, mem: Vec<(u32, u32)
 /// holds points `start[i]..start[i+1]`, all within chord `DIL[lvl] / 4096` of its centre `c`.
 /// `p` is a compact single-precision copy of the directions, read cell by cell: blocks of
 /// `simd::W` directions, each block its x, y and z columns (`scan::blocks`).
-struct Grid { c: [Vec<f64>; 3], n: usize, start: Vec<u32>, lvl: usize, p: Vec<[[f32; simd::W]; 3]> }
+/// The cells are listed block by block of 4 x 4 grid cells (`cube_cell`): block b is cells
+/// `cb[b]..cb[b + 1]`, for a pass that looks at blocks first (scan.rs).
+struct Grid { c: [Vec<f64>; 3], n: usize, start: Vec<u32>, lvl: usize, p: Vec<[[f32; simd::W]; 3]>, cb: Vec<u32> }
 /// How far, in angle bins, the allowed bins are widened for a grid; one bitmap per entry.
 const DIL: [usize; 7] = [16, 32, 64, 128, 256, 512, 1024];
 
+/// The cell of direction x in a cube-map grid of n x n cells per face. The number is a block
+/// of 4 x 4 cells times 16 plus the place in the block, so that sorting by it keeps the cells of
+/// a block together.
 fn cube_cell(x: V3, n: usize) -> usize {
     let a = [x[0].abs(), x[1].abs(), x[2].abs()];
     let m = if a[0] >= a[1] && a[0] >= a[2] { 0 } else if a[1] >= a[2] { 1 } else { 2 };
     let f = 2 * m + (x[m] < 0.0) as usize;
     let q = |v: f64| (((v / a[m] + 1.0) * 0.5 * n as f64) as usize).min(n - 1);
-    (f * n + q(x[(m + 1) % 3])) * n + q(x[(m + 2) % 3])
+    let (q1, q2, nb) = (q(x[(m + 1) % 3]), q(x[(m + 2) % 3]), (n + 3) / 4);
+    ((f * nb + q1 / 4) * nb + q2 / 4) * 16 + q1 % 4 * 4 + q2 % 4
 }
 
 /// Compound links for the suffix join, one level per number j >= 1 of through links. Row i of
@@ -91,7 +97,7 @@ impl Compound {
         let rows: usize = self.rows.iter().map(|v| v.capacity() * 4).sum();
         let rc: usize = self.rc.iter().flatten().map(|c| 128 + c.links.capacity() * 4 + c.t.capacity() * 24).sum();
         let pt: usize = self.pt.iter().map(|p| p.w.iter().map(|v| v.capacity() * 8).sum::<usize>() + p.start.capacity() * 4 + p.mem.capacity() * 8
-            + p.grid.as_ref().map_or(0, |g| g.c.iter().map(|v| v.capacity() * 8).sum::<usize>() + g.start.capacity() * 4 + g.p.capacity() * 12 * simd::W)).sum();
+            + p.grid.as_ref().map_or(0, |g| g.c.iter().map(|v| v.capacity() * 8).sum::<usize>() + (g.start.capacity() + g.cb.capacity()) * 4 + g.p.capacity() * 12 * simd::W)).sum();
         rows + rc + pt + self.fl.iter().map(|f| f.bytes()).sum::<usize>()
     }
 }
@@ -290,10 +296,12 @@ fn build_tables(lib: &[Solid], active: &[bool], linkok: &[bool], struts: bool, a
             for p in pairs.iter_mut() { p.0 = newidx[p.0 as usize]; }
             let sorted: Vec<V3> = order.iter().map(|&o| dirs[o as usize]).collect();
             let (mut cs, mut st): (Vec<V3>, Vec<u32>) = (Vec::new(), vec![0]);
+            let mut cb: Vec<u32> = Vec::new();
             let mut chord: f64 = 0.0;
             let mut a = 0;
             while a < sorted.len() {
                 let id = cell[order[a] as usize];
+                if a == 0 || id / 16 != cell[order[a - 1] as usize] / 16 { cb.push(cs.len() as u32); }
                 let mut b = a;
                 let mut sum = [0.0; 3];
                 while b < sorted.len() && cell[order[b] as usize] == id { sum = add(sum, sorted[b]); b += 1; }
@@ -303,13 +311,14 @@ fn build_tables(lib: &[Solid], active: &[bool], linkok: &[bool], struts: bool, a
                 st.push(b as u32);
                 a = b;
             }
+            cb.push(cs.len() as u32);
             dirs = sorted;
             // |u.x - u.c| <= |x - c| for a unit u; two bins of slack for rounding
             let need = (chord * 4096.0).ceil() as usize + 2;
             if let Some(lvl) = DIL.iter().position(|d| *d >= need) {
                 let m = (cs.len() + simd::W - 1) / simd::W * simd::W;
                 let col = |i: usize| -> Vec<f64> { (0..m).map(|k| if k < cs.len() { cs[k][i] } else { 0.0 }).collect() };
-                grid = Some(Grid { c: [col(0), col(1), col(2)], n: cs.len(), start: st, lvl, p: scan::blocks(dirs.len(), |k| dirs[k]) });
+                grid = Some(Grid { c: [col(0), col(1), col(2)], n: cs.len(), start: st, lvl, p: scan::blocks(dirs.len(), |k| dirs[k]), cb });
             }
         }
         pairs.sort_unstable();
