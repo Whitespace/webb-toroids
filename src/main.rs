@@ -632,27 +632,42 @@ fn group_key(tab: &Tables, u: V3, ex: V3, ey: V3, ri: usize, s: f64, wb: V3, cs:
     [(rec.len() * 8 + p) as i64, (s * 1e6).round() as i64, (az * 1e6).round() as i64]
 }
 
-use centre::{C_END, C_LAST, C_PRE, C_SEED};
+use centre::{C_ELINK, C_END, C_LAST, C_PRE, C_PREFIX, C_SEED, C_SLAST, C_SPRE, C_XLAST, C_XPRE};
 
-/// The tests of centre.rs on one (candidate, p, q). `pieces` is the seed and the links, without
-/// the end piece (solid `sb`, at distance `db` from `centre` on the axis `wb`); the first `npre`
-/// of them are the prefix the group cache judges. Returns the C_ bits: the first test that fires
-/// or, with `all`, every one, and then also `links` (where T3 fired, by position in the chain)
-/// and `forms` (the L_ bits of centre.rs). The prefix goes first: where it fires, the cache entry
-/// of this group says prefix-overlap whichever hit fills it.
+/// The tests of centre.rs on one (candidate, p, q) with the recipe `ri`. `pieces` is the seed and
+/// the links, without the end piece (solid `sb`, at distance `db` from `centre` on the axis `wb`);
+/// the first `npre` of them are the prefix the group cache judges. Returns the C_ bits: those of
+/// the first test that fires or, with `all`, of every one, and then also where they fired. The
+/// tests that need no frame go first, and of them the prefix: where a C_PREFIX test fires, the
+/// cache entry of this group says prefix-overlap whichever hit fills it.
 #[inline]
-fn centre_tests(cf: &centre::Tabs, lib: &[Solid], pieces: &[(usize, Xf)], npre: usize, centre: V3, u: V3, wb: V3, s: f64, db: f64, sb: usize, p: usize, q: usize, all: bool, links: &mut u32, forms: &mut u8) -> u8 {
+fn centre_tests(cf: &centre::Tabs, lib: &[Solid], pieces: &[(usize, Xf)], npre: usize, centre: V3, u: V3, wb: V3, s: f64, db: f64, sb: usize, ri: usize, p: usize, q: usize, exact: bool, all: bool, fired: &mut centre::Fired) -> u16 {
     let n = pieces.len();
     let mut why = 0;
     for i in 1..npre.min(n) {
         let k = cf.link(sub(pieces[i].1.t, centre), lib[pieces[i].0].inr, u, p, wb, q);
-        if k != 0 { if !all { return C_PRE; } why |= C_PRE; *links |= 1 << i; *forms |= k; }
+        if k != 0 { if !all { return C_PRE; } why |= C_PRE; fired.tab |= 1 << i; fired.forms |= k; }
     }
-    if cf.end_self(db, lib[sb].inr, q) { if !all { return C_END; } why |= C_END; }
-    if cf.end_seed(s, db, lib[pieces[0].0].inr, lib[sb].inr, p, q) { if !all { return C_SEED; } why |= C_SEED; }
+    let (ia, ib) = (lib[pieces[0].0].inr, lib[sb].inr);
+    if cf.end_self(db, ib, q) { if !all { return C_END; } why |= C_END; }
+    if cf.end_seed(s, db, ia, ib, p, q) { if !all { return C_SEED; } why |= C_SEED; }
     for i in npre.max(1)..n {
         let k = cf.link(sub(pieces[i].1.t, centre), lib[pieces[i].0].inr, u, p, wb, q);
-        if k != 0 { if !all { return C_LAST; } why |= C_LAST; *links |= 1 << i; *forms |= k; }
+        if k != 0 { if !all { return C_LAST; } why |= C_LAST; fired.tab |= 1 << i; fired.forms |= k; }
+    }
+    if !exact || n < 2 { return why; }
+    // what is left meets the tests that know the roll of the group
+    let f = centre::Frame::new(u, wb);
+    for i in 1..n {
+        let k = cf.link_exact(ri, &f, sub(pieces[i].1.t, centre), lib[pieces[i].0].inr, s, ia, db, ib);
+        if k == 0 { continue; }
+        let pre = i < npre;
+        let bits = (if k & centre::X_OWN != 0 { if pre { C_XPRE } else { C_XLAST } } else { 0 }) | (if k & centre::X_SEED != 0 { if pre { C_SPRE } else { C_SLAST } } else { 0 }) | (if k & centre::X_END != 0 { C_ELINK } else { 0 });
+        if !all { return bits; }
+        why |= bits;
+        fired.own |= ((k & centre::X_OWN != 0) as u32) << i;
+        fired.seed |= ((k & centre::X_SEED != 0) as u32) << i;
+        fired.end |= ((k & centre::X_END != 0) as u32) << i;
     }
     why
 }
@@ -661,19 +676,19 @@ fn centre_tests(cf: &centre::Tabs, lib: &[Solid], pieces: &[(usize, Xf)], npre: 
 /// condemn it, 0 if it stays. `cb` is the end piece's centre, `off` the distance between the two
 /// axis lines (for the check only).
 #[inline]
-fn centre_filter(ctx: &mut Ctx, pieces: &[(usize, Xf)], centre: V3, wb: V3, cs: f64, s: f64, db: f64, cb: V3, sb: usize, ri: usize, off: f64) -> u8 {
+fn centre_filter(ctx: &mut Ctx, pieces: &[(usize, Xf)], centre: V3, wb: V3, cs: f64, s: f64, db: f64, cb: V3, sb: usize, ri: usize, off: f64) -> u16 {
     let tab = ctx.tab;
     let cf = ctx.cf.tabs.unwrap();
     let (p, q) = (tab.pq[ri].0, tab.pq[ri].1);
-    let (mut links, mut forms) = (0u32, 0u8);
+    let mut fired = centre::Fired::default();
     ctx.cf.stat[0] += 1;
-    let mut why = centre_tests(cf, ctx.lib, pieces, ctx.gc_np, centre, ctx.u, wb, s, db, sb, p, q, ctx.cf.check > 0, &mut links, &mut forms);
+    let mut why = centre_tests(cf, ctx.lib, pieces, ctx.gc_np, centre, ctx.u, wb, s, db, sb, ri, p, q, ctx.cf.exact, ctx.cf.check > 0, &mut fired);
     // CENTRE_TIME=K: the same call K times over, to weigh it
-    for _ in 1..ctx.cf.time { why = std::hint::black_box(centre_tests(cf, ctx.lib, std::hint::black_box(pieces), ctx.gc_np, centre, ctx.u, wb, s, db, sb, p, q, false, &mut links, &mut forms)); }
+    for _ in 1..ctx.cf.time { why = std::hint::black_box(centre_tests(cf, ctx.lib, std::hint::black_box(pieces), ctx.gc_np, centre, ctx.u, wb, s, db, sb, ri, p, q, ctx.cf.exact, false, &mut fired)); }
     if ctx.cf.check > 0 {
         ctx.cf.chk.dev = [ctx.cf.chk.dev[0].max((tab.pq[ri].2 - cs).abs()), ctx.cf.chk.dev[1].max(off)];
-        centre_check(ctx, pieces, centre, wb, cb, sb, ri, why, links, forms);
-    } else if why != 0 && why & C_PRE == 0 && ctx.cf.mode == 0 && ctx.cf.time == 0 && ctx.share && tab.pqk[ri].1 > 0 {
+        centre_check(ctx, pieces, centre, wb, cb, sb, ri, why, &fired);
+    } else if why != 0 && why & C_PREFIX == 0 && ctx.cf.mode == 0 && ctx.cf.time == 0 && ctx.share && tab.pqk[ri].1 > 0 {
         // The prefix is not condemned, so the cache entry this candidate would have filled
         // without the filter may hold any verdict, and a candidate that is kept may come to use
         // that entry. Note what it takes to fill it the same way (see where `entry` fills the
@@ -709,14 +724,14 @@ fn dropped_first(ctx: &mut Ctx, key: [i64; 3]) -> Option<usize> {
 /// that fired must be borne out by the very pair it names. Every N-th candidate the filter keeps
 /// gets the same treatment, to show what is left for the reference to reject.
 #[inline(never)]
-fn centre_check(ctx: &mut Ctx, pieces: &[(usize, Xf)], centre: V3, wb: V3, cb: V3, sb: usize, ri: usize, why: u8, links: u32, forms: u8) {
+fn centre_check(ctx: &mut Ctx, pieces: &[(usize, Xf)], centre: V3, wb: V3, cb: V3, sb: usize, ri: usize, why: u16, fired: &centre::Fired) {
     let tab = ctx.tab;
     let npre = ctx.gc_np;
     let chk = &mut ctx.cf.chk;
     chk.seen += 1;
     let take = if why != 0 {
         chk.cond += 1;
-        for k in 0..4 { chk.sub[k] += (forms >> k & 1) as u64; }
+        for k in 0..4 { chk.sub[k] += (fired.forms >> k & 1) as u64; }
         chk.cond % ctx.cf.check == 0
     } else { (chk.seen - chk.cond) % ctx.cf.check == 0 };
     let n = pieces.len() + 1;
@@ -739,7 +754,13 @@ fn centre_check(ctx: &mut Ctx, pieces: &[(usize, Xf)], centre: V3, wb: V3, cb: V
         let mut own = |k: usize, room: f64| { let o = &mut chk.own[k]; o.0 += 1; if room > 0.0 { o.2 = o.2.min(room); } else { o.1 += 1; } };
         if why & C_END != 0 { own(1, best[b][b]); }
         if why & C_SEED != 0 { own(2, best[0][b]); }
-        for i in 1..b { if links >> i & 1 == 1 { own(if i < npre { 0 } else { 3 }, best[i][i]); } }
+        for i in 1..b {
+            let pre = i < npre;
+            if fired.tab >> i & 1 == 1 { own(if pre { 0 } else { 3 }, best[i][i]); }
+            if fired.own >> i & 1 == 1 { own(if pre { 4 } else { 5 }, best[i][i]); }
+            if fired.seed >> i & 1 == 1 { own(if pre { 6 } else { 7 }, best[0][i]); }
+            if fired.end >> i & 1 == 1 { own(8, best[i][b]); }
+        }
     } else {
         chk.kept += 1;
         // what rejects it, the first of: a link's own image, a link and a copy of the seed, a
@@ -783,12 +804,13 @@ fn entry(ctx: &mut Ctx, w: &Xf, o: V3, u: V3, n: usize, i: usize, cs: f64, piece
                 let ri = match tab.pq.iter().position(|x| x.0 == p && x.1 == q && (x.2 - cs).abs() < 1e-7 && x.3.len() >= ctx.minorder) { Some(x) => x, None => continue };
                 let rec = &tab.pq[ri].3;
                 if s.abs() < seed_rex(ctx.lib[ctx.a].inr, p, rec.len()) - 1e-6 { ctx.seed_ov += 1; continue; }
-                // The centre filter, icosahedral recipes only: a piece that must meet one of its
-                // own images, or the end piece a copy of the seed. Such a candidate is counted as
-                // `centre-overlap` in place of a hit; the reference would have rejected it through
-                // inscribed spheres (prefix-overlap, prefix-q, overlap-quick, overlap-centre or
-                // overlap-sphere). `note`: under CENTRE_CHECK nothing is dropped and the tests
-                // that fired are tallied against what becomes of the candidate.
+                // The centre filter, icosahedral recipes only: a piece whose inscribed sphere must
+                // meet that of one of its own images, of a copy of the seed or of a copy of the end
+                // piece (centre.rs). Such a candidate is counted as `centre-overlap` in place of a
+                // hit; without the filter it would have been rejected through inscribed spheres
+                // (prefix-overlap, prefix-q, overlap-quick, overlap-centre or overlap-sphere).
+                // `note`: under CENTRE_CHECK nothing is dropped and the tests that fired are
+                // tallied against what becomes of the candidate.
                 // `dead`, CENTRE_KEEPCACHE: a condemned candidate goes as far as filling its group
                 // cache entry, as it would without the filter, and is dropped there.
                 let (mut note, mut dead) = (usize::MAX, false);
@@ -853,12 +875,12 @@ fn entry(ctx: &mut Ctx, w: &Xf, o: V3, u: V3, n: usize, i: usize, cs: f64, piece
                         from_recipe(&gens, rec, &mut el);
                         assert!(el.len() == grp.len() && el.iter().all(|a| grp.iter().any(|b| mclose(&a.r, &b.r, 1e-6) && dist(a.t, b.t) < 1e-6)), "group cache key is not canonical");
                     }
-                    if ge.verdict == 1 { ctx.pre_ov += 1; if note < 16 { ctx.cf.chk.out[note][0] += 1; } continue; }
+                    if ge.verdict == 1 { ctx.pre_ov += 1; if note != usize::MAX { ctx.cf.chk.tally(note, 0); } continue; }
                     clean = ctx.gc_np;
                     cached = gi;
-                    if ge.verdict == 2 && ctx.screen && pieces[ctx.gc_np..].iter().all(|(s, x)| validate::extra_clear(ctx.lib, *s, x, centre, grp, ge.vs, ge.far)) { ctx.pre_q += 1; if note < 16 { ctx.cf.chk.out[note][1] += 1; } continue; }
+                    if ge.verdict == 2 && ctx.screen && pieces[ctx.gc_np..].iter().all(|(s, x)| validate::extra_clear(ctx.lib, *s, x, centre, grp, ge.vs, ge.far)) { ctx.pre_q += 1; if note != usize::MAX { ctx.cf.chk.tally(note, 1); } continue; }
                 }
-                if quick(ctx.lib, &gens, pieces, clean) { ctx.st.quick += 1; if note < 16 { ctx.cf.chk.out[note][2] += 1; } continue; }
+                if quick(ctx.lib, &gens, pieces, clean) { ctx.st.quick += 1; if note != usize::MAX { ctx.cf.chk.tally(note, 2); } continue; }
                 let t0 = std::time::Instant::now();
                 let mut res = Err("retry");
                 if cached != usize::MAX && ctx.screen {
@@ -878,7 +900,7 @@ fn entry(ctx: &mut Ctx, w: &Xf, o: V3, u: V3, n: usize, i: usize, cs: f64, piece
                 }
                 let ns = t0.elapsed().as_nanos() as u64;
                 ctx.st.val_ns += ns;
-                if note < 16 { ctx.cf.chk.out[note][centre::outcome(&res)] += 1; }
+                if note != usize::MAX { ctx.cf.chk.tally(note, centre::outcome(&res)); }
                 if let Err(r) = &res { let k = RNAMES.iter().position(|x| x == r).unwrap_or(11); ctx.st.r[k] += 1; ctx.st.rns[k] += ns; }
                 // with a key list, a placement counts if it is listed, and is written under the listed key
                 let pkey = match (pkey, ctx.partials) {
@@ -1442,11 +1464,18 @@ fn main() {
     say(format!("solids {} seeds {} ({} already done) threads {} axtab {:?} links {:?}", lib.len(), seeds.len(), seeds.len() - todo.len(), threads,
         tab.ax.iter().map(|v| v.len()).collect::<Vec<_>>(), tab.links.iter().map(|v| v.len()).collect::<Vec<_>>()));
     // The centre filter (centre.rs), for jobs that use icosahedral recipes. Switches for checking
-    // and measuring it: CENTRE_CHECK=N, CENTRE_KEEPCACHE=1, CENTRE_NOLOG=1, CENTRE_TIME=K.
+    // and measuring it: CENTRE_CHECK=N, CENTRE_KEEPCACHE=1, CENTRE_NOLOG=1, CENTRE_NOEXACT=1, CENTRE_TIME=K.
     let cenv = |k: &str| std::env::var(k).ok().map_or(0u64, |v| v.parse().unwrap_or_else(|_| panic!("{}={}: not a whole number", k, v)));
-    let (ccheck, ctime, cmode) = (cenv("CENTRE_CHECK"), cenv("CENTRE_TIME") as u32, if cenv("CENTRE_KEEPCACHE") > 0 { 1u8 } else if cenv("CENTRE_NOLOG") > 0 { 2 } else { 0 });
+    let (ccheck, ctime, cmode, cexact) = (cenv("CENTRE_CHECK"), cenv("CENTRE_TIME") as u32, if cenv("CENTRE_KEEPCACHE") > 0 { 1u8 } else if cenv("CENTRE_NOLOG") > 0 { 2 } else { 0 }, cenv("CENTRE_NOEXACT") == 0);
     let ctab = if use_centre && minorder <= 60 && tab.pq.iter().any(|x| x.3.len() == 60) { let t = std::time::Instant::now(); let c = centre::Tabs::build(&tab.pq);
-        say(format!("centre filter on (icosahedral recipes), tables in {:.2}s{}", t.elapsed().as_secs_f64(), if ccheck > 0 { " [check: nothing is dropped]" } else if ctime > 0 { " [time: nothing is dropped]" } else if cmode == 1 { " [keep-cache]" } else if cmode == 2 { " [no log]" } else { "" })); Some(c) } else { None };
+        say(format!("centre filter on (icosahedral recipes), tables in {:.2}s{}{}", t.elapsed().as_secs_f64(), if ccheck > 0 { " [check: nothing is dropped]" } else if ctime > 0 { " [time: nothing is dropped]" } else if cmode == 1 { " [keep-cache]" } else if cmode == 2 { " [no log]" } else { "" }, if cexact { "" } else { " [no exact tests]" }));
+        if ccheck > 0 {
+            let (lines, ok) = c.selftest(&tab.pq);
+            say("centre self-test:".to_string());
+            for l in lines { say(l); }
+            assert!(ok, "centre filter: a table failed its self-test");
+        }
+        Some(c) } else { None };
     let cacc = Mutex::new((centre::Chk::default(), [0u64; 5]));
     let next = AtomicUsize::new(0);
     let (tests, hits) = (AtomicU64::new(0), AtomicU64::new(0));
@@ -1476,7 +1505,7 @@ fn main() {
                     if a > 0.0 { inside.1 = inside.1.min(b / a); } else if a < 0.0 { inside.0 = inside.0.max(b / a); }
                 }
                 let mut ctx = Ctx { lib: &lib, ai, screen: (near == 0 || frames) && !partials, partials, tab: &tab, a: si, u: s.axes[ai].0, maxdepth: depth, ordered: seeds_only.is_none(), minorder, near, shared: &shared, outdir: &outdir, tests: 0, hits: 0,
-                    cf: centre::State::new(ctab.as_ref(), ccheck, ctime, cmode),
+                    cf: centre::State::new(ctab.as_ref(), ccheck, ctime, cmode, cexact),
                     desc: vec![format!("{}[ax{} f{}]", s.name, s.axes[ai].1, f)], reasons: Default::default(), scratch: Default::default(),
                     pdiv: divisors(s.axes[ai].1).into_iter().filter(|x| *x >= 3).collect(), inside, st: Default::default(),
                     axrot: Vec::new(), maxrad, pruned: 0, join: use_join, sbin: Box::new([false; 65536]), ssym: Box::new([false; 65536]), sdil: Vec::new(), share: use_share, check: std::env::var("SHARE_CHECK").is_ok(), gc: Default::default(), gce: Vec::new(), gcg: Vec::new(), gcent: Vec::new(), gcstab: Vec::new(), gc_np: 1, ex: [0.0; 3], ey: [0.0; 3], pre_ov: 0, pre_q: 0, pend: Vec::new(), bins: Vec::new(), scos: Vec::new(), sqm: Vec::new(), srex: Vec::new(), seed_ov: 0, cand: Vec::new(), suffix: use_suffix, pool: Vec::new(), watch: std::env::var("WATCH").is_ok() };
@@ -1534,7 +1563,11 @@ fn main() {
     let sh = shared.lock().unwrap();
     if ctab.is_some() {
         let c = cacc.lock().unwrap();
-        if ccheck > 0 { for l in centre::report(&c.0, ccheck) { say(l); } }
+        if ccheck > 0 {
+            let (lines, tsv) = centre::report(&c.0, ccheck);
+            for l in lines { say(l); }
+            std::fs::write(format!("{}/centre-check.tsv", outdir), tsv.join("\n") + "\n").unwrap();
+        }
         else if std::env::var("WATCH").is_ok() { say(format!("centre filter: {} icosahedral (candidate, p, q), dropped {}, noted {}, cache entries filled from a note {} ({} searches, {} notes looked at)", c.1[0], sh.reasons.get("centre-overlap").copied().unwrap_or(0), c.1[1], c.1[4], c.1[2], c.1[3])); }
     }
     say(format!("done {:.1}s tests {} hits {} unique {} reasons {:?}{}", t0.elapsed().as_secs_f64(), tests.load(Ordering::Relaxed), hits.load(Ordering::Relaxed), sh.n, sh.reasons,

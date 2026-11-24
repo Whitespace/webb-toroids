@@ -68,6 +68,7 @@ Directly:
 | `--no-suffix-join` | below a chain node with one arbitrary link left, loop over that link as before the suffix join (much slower with `--any 2`; same results, for checking) | off |
 | `--table-mem G` | most memory, in GB, for the compound tables of the suffix join; a level that does not fit is not built and the search loops over the links at the nodes that would have used it | 4 |
 | `--no-share` | test every hit on its own instead of sharing the chain-prefix screens between hits with the same group (slower; same results, for checking) | off |
+| `--no-centre-filter` | put every hit through the group cache and the overlap tests, instead of first dropping those whose pieces must overlap their own images (slower; same results, for checking) | off |
 | `--new-hulls FILE` | record one toroid per convex hull, and none on a hull listed in FILE (lines of group, circumradius, inradius, hull face sizes, as `scripts/known_hulls.py` prints them from `runs/`); the rest are counted as `known-hull`. `mise run search` and the queue worker pass this by default, `mise run search ... --all-fillings` turns it off | off |
 | `--partials` | also write every collision-free hit, toroid or not, to `partials.tsv` (turns the hull screens off, so slower; large file) | off |
 | `--combine DIR` | no search: union pairs of chains from `DIR/partials.tsv` that share seed, group and centre, validate each, write `DIR/combined/` (`--max-pairs N` skips placements with more pairs, default 2,000,000) | |
@@ -223,6 +224,38 @@ them is validated again from scratch, so nothing recorded depends on the cache. 
 effect: when a link's centre lies on a rotation axis, the cached and the fresh orbit keep
 differently turned copies of it, and a few rejections per 10,000 move between `q-prescreen` and
 `q-proxy`. Both are rejections either way.
+
+Most hits of an icosahedral job are dead for a simpler reason, and the centre filter
+(`src/centre.rs`) drops them at the top of the exact tests, before the end piece is placed and
+before the group, its cache key or the cache are touched. A piece too close to the group centre
+for its size meets one of its own 59 images: its inscribed sphere overlaps the image's, which is
+the first thing `validate` would find. The filter decides that from the hit's two axes, the centre
+and the piece centres. Without knowing how the group is turned about either axis, a table gives
+the largest distance a point at a given angle from an n-fold axis can have to its nearest image;
+with both axes the group is known, and each of its 31 axes gives the distance to the image under
+its own rotation exactly. The same few numbers place the copies of the seed (on every axis of its
+order) and of the end piece, which a link or the end piece may also overlap. Every test names a
+group element and two pieces that the inscribed-sphere rule rejects with room to spare (2e-5 and
+more; the comments in `src/centre.rs` have the argument and the margins), so nothing is dropped
+that would not have been rejected as `prefix-overlap`, `prefix-q`, `overlap-quick`,
+`overlap-centre` or `overlap-sphere`. A dropped hit is counted as `centre-overlap` instead of as a
+hit: `hits` plus `centre-overlap` is what `hits` was. The group cache keeps what its first hit
+left in it, so a dropped hit that might have been the first with its group at a chain node is
+noted (five numbers), and if a hit that is kept asks for that group the entry is filled from the
+note, as the dropped hit would have filled it. The outcome of every hit that is kept is therefore
+what it was, count for count.
+
+The filter acts on the icosahedral recipes only. A job with `--min-group 24` also has octahedral
+hits; those take the unfiltered path. `--no-centre-filter` turns it off. Switches in the
+environment, for checking and measuring it: `CENTRE_CHECK=N` drops nothing, tabulates the tests
+that fire against what then becomes of the hit (`centre-check.tsv` has the table by set of
+tests), and for every N-th condemned hit builds the group and applies the inscribed-sphere rule
+to all pairs of pieces directly (`escapes` must be 0); it also checks the tables against the
+group's 60 elements at start-up. `CENTRE_KEEPCACHE=1` lets a condemned hit fill its cache entry
+on the spot, exactly as without the filter, before it is dropped. `CENTRE_NOLOG=1` keeps no notes
+(a few rejections may then move between `q-prescreen` and `q-proxy`, as above).
+`CENTRE_NOEXACT=1` leaves out the tests that need the group's 31 axes. `CENTRE_TIME=K` runs the
+tests K times per hit and drops nothing.
 
 ## Included runs
 
