@@ -694,10 +694,13 @@ fn centre_filter(ctx: &mut Ctx, pieces: &[(usize, Xf)], centre: V3, wb: V3, cs: 
         // that entry. Note what it takes to fill it the same way (see where `entry` fills the
         // cache). Where the prefix is condemned nothing is needed: the entry of this group says
         // prefix-overlap whichever candidate fills it (the margin of centre.rs covers the
-        // resolution of the key).
-        ctx.cf.stat[1] += 1;
-        ctx.cf.log.push(centre::Dropped { s, wb, cs, ri: ri as u32, kaz: i64::MIN });
-        ctx.cf.lkk.push((s * 1e6).round() as i64 * 8 + p as i64);
+        // resolution of the key). A node's list is bounded; a candidate that finds it full is
+        // sent on to fill its entry now (C_FULL).
+        if ctx.cf.log.len() >= ctx.cf.cap { why |= centre::C_FULL; } else {
+            ctx.cf.stat[1] += 1;
+            ctx.cf.log.push(centre::Dropped { s, wb, cs, ri: ri as u32, kaz: i64::MIN });
+            ctx.cf.lkk.push((s * 1e6).round() as i64 * 8 + p as i64);
+        }
     }
     why
 }
@@ -812,12 +815,13 @@ fn entry(ctx: &mut Ctx, w: &Xf, o: V3, u: V3, n: usize, i: usize, cs: f64, piece
                 // `note`: under CENTRE_CHECK nothing is dropped and the tests that fired are
                 // tallied against what becomes of the candidate.
                 // `dead`, CENTRE_KEEPCACHE: a condemned candidate goes as far as filling its group
-                // cache entry, as it would without the filter, and is dropped there.
+                // cache entry, as it would without the filter, and is dropped there. So does one
+                // that could not be noted because the list of its chain node was full.
                 let (mut note, mut dead) = (usize::MAX, false);
                 if rec.len() == 60 && ctx.cf.tabs.is_some() {
                     let why = centre_filter(ctx, &pieces[..np], centre, wb, cs, s, db, cb, e.solid, ri, if ctx.cf.check > 0 { dot(d, nn).abs() / norm(nn) } else { 0.0 });
                     if ctx.cf.check > 0 { note = why as usize; } else if why != 0 && ctx.cf.time == 0 {
-                        dead = ctx.cf.mode == 1 && ctx.share && tab.pqk[ri].1 > 0;
+                        dead = (ctx.cf.mode == 1 || why & centre::C_FULL != 0) && ctx.share && tab.pqk[ri].1 > 0;
                         if !dead { ctx.cf.dropped += 1; continue; }
                     }
                 }
@@ -1464,9 +1468,11 @@ fn main() {
     say(format!("solids {} seeds {} ({} already done) threads {} axtab {:?} links {:?}", lib.len(), seeds.len(), seeds.len() - todo.len(), threads,
         tab.ax.iter().map(|v| v.len()).collect::<Vec<_>>(), tab.links.iter().map(|v| v.len()).collect::<Vec<_>>()));
     // The centre filter (centre.rs), for jobs that use icosahedral recipes. Switches for checking
-    // and measuring it: CENTRE_CHECK=N, CENTRE_KEEPCACHE=1, CENTRE_NOLOG=1, CENTRE_NOEXACT=1, CENTRE_TIME=K.
+    // and measuring it: CENTRE_CHECK=N, CENTRE_KEEPCACHE=1, CENTRE_NOLOG=1, CENTRE_NOEXACT=1, CENTRE_TIME=K,
+    // CENTRE_LOGCAP=N (notes per chain node, 64 bytes each; default 1 << 20).
     let cenv = |k: &str| std::env::var(k).ok().map_or(0u64, |v| v.parse().unwrap_or_else(|_| panic!("{}={}: not a whole number", k, v)));
     let (ccheck, ctime, cmode, cexact) = (cenv("CENTRE_CHECK"), cenv("CENTRE_TIME") as u32, if cenv("CENTRE_KEEPCACHE") > 0 { 1u8 } else if cenv("CENTRE_NOLOG") > 0 { 2 } else { 0 }, cenv("CENTRE_NOEXACT") == 0);
+    let ccap = if std::env::var("CENTRE_LOGCAP").is_ok() { cenv("CENTRE_LOGCAP") as usize } else { 1 << 20 };
     let ctab = if use_centre && minorder <= 60 && tab.pq.iter().any(|x| x.3.len() == 60) { let t = std::time::Instant::now(); let c = centre::Tabs::build(&tab.pq);
         say(format!("centre filter on (icosahedral recipes), tables in {:.2}s{}{}", t.elapsed().as_secs_f64(), if ccheck > 0 { " [check: nothing is dropped]" } else if ctime > 0 { " [time: nothing is dropped]" } else if cmode == 1 { " [keep-cache]" } else if cmode == 2 { " [no log]" } else { "" }, if cexact { "" } else { " [no exact tests]" }));
         if ccheck > 0 {
@@ -1476,7 +1482,7 @@ fn main() {
             assert!(ok, "centre filter: a table failed its self-test");
         }
         Some(c) } else { None };
-    let cacc = Mutex::new((centre::Chk::default(), [0u64; 5]));
+    let cacc = Mutex::new((centre::Chk::default(), [0u64; 6]));
     let next = AtomicUsize::new(0);
     let (tests, hits) = (AtomicU64::new(0), AtomicU64::new(0));
     let t0 = std::time::Instant::now();
@@ -1505,7 +1511,7 @@ fn main() {
                     if a > 0.0 { inside.1 = inside.1.min(b / a); } else if a < 0.0 { inside.0 = inside.0.max(b / a); }
                 }
                 let mut ctx = Ctx { lib: &lib, ai, screen: (near == 0 || frames) && !partials, partials, tab: &tab, a: si, u: s.axes[ai].0, maxdepth: depth, ordered: seeds_only.is_none(), minorder, near, shared: &shared, outdir: &outdir, tests: 0, hits: 0,
-                    cf: centre::State::new(ctab.as_ref(), ccheck, ctime, cmode, cexact),
+                    cf: centre::State::new(ctab.as_ref(), ccheck, ctime, cmode, cexact, ccap),
                     desc: vec![format!("{}[ax{} f{}]", s.name, s.axes[ai].1, f)], reasons: Default::default(), scratch: Default::default(),
                     pdiv: divisors(s.axes[ai].1).into_iter().filter(|x| *x >= 3).collect(), inside, st: Default::default(),
                     axrot: Vec::new(), maxrad, pruned: 0, join: use_join, sbin: Box::new([false; 65536]), ssym: Box::new([false; 65536]), sdil: Vec::new(), share: use_share, check: std::env::var("SHARE_CHECK").is_ok(), gc: Default::default(), gce: Vec::new(), gcg: Vec::new(), gcent: Vec::new(), gcstab: Vec::new(), gc_np: 1, ex: [0.0; 3], ey: [0.0; 3], pre_ov: 0, pre_q: 0, pend: Vec::new(), bins: Vec::new(), scos: Vec::new(), sqm: Vec::new(), srex: Vec::new(), seed_ov: 0, cand: Vec::new(), suffix: use_suffix, pool: Vec::new(), watch: std::env::var("WATCH").is_ok() };
@@ -1541,7 +1547,7 @@ fn main() {
                 if ctx.seed_ov > 0 { *ctx.reasons.entry("seed-overlap").or_insert(0) += ctx.seed_ov; }
                 if ctx.pre_ov > 0 { *ctx.reasons.entry("prefix-overlap").or_insert(0) += ctx.pre_ov; }
                 if ctx.cf.dropped > 0 { *ctx.reasons.entry("centre-overlap").or_insert(0) += ctx.cf.dropped; }
-                if ctx.cf.tabs.is_some() { let mut c = cacc.lock().unwrap(); c.0.merge(&ctx.cf.chk); for k in 0..5 { c.1[k] += ctx.cf.stat[k]; } }
+                if ctx.cf.tabs.is_some() { let mut c = cacc.lock().unwrap(); c.0.merge(&ctx.cf.chk); for k in 0..5 { c.1[k] += ctx.cf.stat[k]; } c.1[5] = c.1[5].max(ctx.cf.stat[5]).max(ctx.cf.lkk.len() as u64); }
                 if ctx.pre_q > 0 { *ctx.reasons.entry("prefix-q").or_insert(0) += ctx.pre_q; }
                 if ctx.pruned > 0 { *ctx.reasons.entry("pruned-subtrees").or_insert(0) += ctx.pruned; }
                 if ctx.st.quick_total > 0 { *ctx.reasons.entry("overlap-quick").or_insert(0) += ctx.st.quick_total; }
@@ -1568,7 +1574,7 @@ fn main() {
             for l in lines { say(l); }
             std::fs::write(format!("{}/centre-check.tsv", outdir), tsv.join("\n") + "\n").unwrap();
         }
-        else if std::env::var("WATCH").is_ok() { say(format!("centre filter: {} icosahedral (candidate, p, q), dropped {}, noted {}, cache entries filled from a note {} ({} searches, {} notes looked at)", c.1[0], sh.reasons.get("centre-overlap").copied().unwrap_or(0), c.1[1], c.1[4], c.1[2], c.1[3])); }
+        else if std::env::var("WATCH").is_ok() { say(format!("centre filter: {} icosahedral (candidate, p, q), dropped {}, noted {}, cache entries filled from a note {} ({} searches, {} notes looked at; at most {} notes at one chain node)", c.1[0], sh.reasons.get("centre-overlap").copied().unwrap_or(0), c.1[1], c.1[4], c.1[2], c.1[3], c.1[5])); }
     }
     say(format!("done {:.1}s tests {} hits {} unique {} reasons {:?}{}", t0.elapsed().as_secs_f64(), tests.load(Ordering::Relaxed), hits.load(Ordering::Relaxed), sh.n, sh.reasons,
         if todo.len() < seeds.len() { " (counts cover this session only; unique is the total)" } else { "" }));

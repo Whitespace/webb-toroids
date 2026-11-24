@@ -466,6 +466,9 @@ pub const C_SPRE: u16 = 64;
 pub const C_SLAST: u16 = 128;
 pub const C_ELINK: u16 = 256;
 pub const C_PREFIX: u16 = C_PRE | C_XPRE | C_SPRE;
+/// Not a test: set next to the bits above where the candidate was to be noted and the list of
+/// its chain node was full (`State::cap`).
+pub const C_FULL: u16 = 512;
 pub const NTEST: usize = 9;
 const CNAMES: [&str; NTEST] = ["T3 table, prefix link", "T2 end piece", "T4 end piece and seed", "T3 table, last link", "T3 exact, prefix link", "T3 exact, last link", "T5 prefix link and seed", "T5 last link and seed", "T6 link and end piece"];
 const CSHORT: [&str; NTEST] = ["T3tp", "T2", "T4", "T3tl", "T3xp", "T3xl", "T5p", "T5l", "T6"];
@@ -572,8 +575,12 @@ pub struct State<'a> {
     pub exact: bool,
     /// (candidate, p, q) dropped
     pub dropped: u64,
-    /// (candidate, p, q) seen; noted in `log`; searches of `log`; entries looked at; cache entries filled from it
-    pub stat: [u64; 5],
+    /// (candidate, p, q) seen; noted in `log`; searches of `log`; entries looked at; cache entries
+    /// filled from it; the most notes at one chain node
+    pub stat: [u64; 6],
+    /// CENTRE_LOGCAP: the most notes kept for one chain node (64 bytes each). A candidate that
+    /// finds the list full fills its cache entry on the spot instead, as under CENTRE_KEEPCACHE.
+    pub cap: usize,
     /// dropped at the current chain node without a verdict on the prefix, in order, and a compact
     /// key for each (centre position in units of 1e-6, times 8, plus p) to look them up by
     pub log: Vec<Dropped>,
@@ -581,10 +588,10 @@ pub struct State<'a> {
     pub chk: Chk,
 }
 impl<'a> State<'a> {
-    pub fn new(tabs: Option<&'a Tabs>, check: u64, time: u32, mode: u8, exact: bool) -> State<'a> { State { tabs, check, time, mode, exact, dropped: 0, stat: [0; 5], log: Vec::new(), lkk: Vec::new(), chk: Chk::default() } }
+    pub fn new(tabs: Option<&'a Tabs>, check: u64, time: u32, mode: u8, exact: bool, cap: usize) -> State<'a> { State { tabs, check, time, mode, exact, dropped: 0, stat: [0; 6], cap, log: Vec::new(), lkk: Vec::new(), chk: Chk::default() } }
     /// A new chain node: the group cache starts empty, and so does the list that stands in for it.
     #[inline]
-    pub fn node(&mut self) { if !self.lkk.is_empty() { self.log.clear(); self.lkk.clear(); } }
+    pub fn node(&mut self) { if !self.lkk.is_empty() { self.stat[5] = self.stat[5].max(self.lkk.len() as u64); self.log.clear(); self.lkk.clear(); } }
 }
 
 /// What CENTRE_CHECK prints at the end of a run, and the lines of centre-check.tsv: the same

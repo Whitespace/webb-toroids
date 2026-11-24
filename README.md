@@ -255,7 +255,9 @@ group's 60 elements at start-up. `CENTRE_KEEPCACHE=1` lets a condemned hit fill 
 on the spot, exactly as without the filter, before it is dropped. `CENTRE_NOLOG=1` keeps no notes
 (a few rejections may then move between `q-prescreen` and `q-proxy`, as above).
 `CENTRE_NOEXACT=1` leaves out the tests that need the group's 31 axes. `CENTRE_TIME=K` runs the
-tests K times per hit and drops nothing.
+tests K times per hit and drops nothing. `CENTRE_LOGCAP=N` bounds the notes of one chain node
+(64 bytes each, default 1,048,576); a dropped hit that finds the list full fills its cache entry on
+the spot, so the outcomes do not depend on the bound.
 
 ## Included runs
 
