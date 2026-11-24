@@ -62,9 +62,9 @@ struct RotClass { r: M3, hn: usize, links: Vec<u32>, t: Vec<V3> }
 struct Points { w: [Vec<f64>; 3], n: usize, start: Vec<u32>, mem: Vec<(u32, u32)>, grid: Option<Grid> }
 /// The directions of a large `Points` table are stored cell by cell of a cube-map grid: cell i
 /// holds points `start[i]..start[i+1]`, all within chord `DIL[lvl] / 4096` of its centre `c`.
-/// `p` is a compact single-precision copy of the directions, read cell by cell (three padded
-/// columns, so a chunk of them can be tested at once).
-struct Grid { c: [Vec<f64>; 3], n: usize, start: Vec<u32>, lvl: usize, p: [Vec<f32>; 3] }
+/// `p` is a compact single-precision copy of the directions, read cell by cell: blocks of
+/// `simd::W` directions, each block its x, y and z columns (`scan::blocks`).
+struct Grid { c: [Vec<f64>; 3], n: usize, start: Vec<u32>, lvl: usize, p: Vec<[[f32; simd::W]; 3]> }
 /// How far, in angle bins, the allowed bins are widened for a grid; one bitmap per entry.
 const DIL: [usize; 7] = [16, 32, 64, 128, 256, 512, 1024];
 
@@ -91,7 +91,7 @@ impl Compound {
         let rows: usize = self.rows.iter().map(|v| v.capacity() * 4).sum();
         let rc: usize = self.rc.iter().flatten().map(|c| 128 + c.links.capacity() * 4 + c.t.capacity() * 24).sum();
         let pt: usize = self.pt.iter().map(|p| p.w.iter().map(|v| v.capacity() * 8).sum::<usize>() + p.start.capacity() * 4 + p.mem.capacity() * 8
-            + p.grid.as_ref().map_or(0, |g| g.c.iter().map(|v| v.capacity() * 8).sum::<usize>() + g.start.capacity() * 4 + g.p.iter().map(|v| v.capacity() * 4).sum::<usize>())).sum();
+            + p.grid.as_ref().map_or(0, |g| g.c.iter().map(|v| v.capacity() * 8).sum::<usize>() + g.start.capacity() * 4 + g.p.capacity() * 12 * simd::W)).sum();
         rows + rc + pt + self.fl.iter().map(|f| f.bytes()).sum::<usize>()
     }
 }
@@ -309,9 +309,7 @@ fn build_tables(lib: &[Solid], active: &[bool], linkok: &[bool], struts: bool, a
             if let Some(lvl) = DIL.iter().position(|d| *d >= need) {
                 let m = (cs.len() + simd::W - 1) / simd::W * simd::W;
                 let col = |i: usize| -> Vec<f64> { (0..m).map(|k| if k < cs.len() { cs[k][i] } else { 0.0 }).collect() };
-                let mp = (dirs.len() + simd::W - 1) / simd::W * simd::W;
-                let colp = |i: usize| -> Vec<f32> { (0..mp).map(|k| if k < dirs.len() { dirs[k][i] as f32 } else { 0.0 }).collect() };
-                grid = Some(Grid { c: [col(0), col(1), col(2)], n: cs.len(), start: st, lvl, p: [colp(0), colp(1), colp(2)] });
+                grid = Some(Grid { c: [col(0), col(1), col(2)], n: cs.len(), start: st, lvl, p: scan::blocks(dirs.len(), |k| dirs[k]) });
             }
         }
         pairs.sort_unstable();
@@ -923,7 +921,8 @@ fn scan(ctx: &mut Ctx, w: &Xf, n: usize, kind: usize, out: &mut Vec<(u32, u32)>)
             for ce in ci * simd::W..((ci + 1) * simd::W).min(g.n) {
                 if !sd[bins[ce] as usize & 0xffff] { continue; }
                 for pi in g.start[ce] as usize..g.start[ce + 1] as usize {
-                    let q = [g.p[0][pi], g.p[1][pi], g.p[2][pi]];
+                    let (qb, qi) = (&g.p[pi / simd::W], pi % simd::W);
+                    let q = [qb[0][qi], qb[1][qi], qb[2][qi]];
                     let c = uf[0] * q[0] + uf[1] * q[1] + uf[2] * q[2];
                     let b = ((c + 1.0) * 4096.0) as i32;
                     // the bins are coarse; single precision is already enough to drop nearly all
