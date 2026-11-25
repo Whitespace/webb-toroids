@@ -66,6 +66,7 @@ Directly:
 | `--resume` | continue from `checkpoint.txt` in the output directory if there is one; refuses if the settings differ | off |
 | `--no-join` | visit the last chain level link by link, as before the join (slower; same results, for checking) | off |
 | `--no-suffix-join` | below a chain node with one arbitrary link left, loop over that link as before the suffix join (much slower with `--any 2`; same results, for checking) | off |
+| `--old-scan` | run every scan of the join node by node, as before the scan engine (slower with `--any 1` or more; same results, for checking) | off |
 | `--table-mem G` | most memory, in GB, for the compound tables of the suffix join; a level that does not fit is not built and the search loops over the links at the nodes that would have used it | 4 |
 | `--no-share` | test every hit on its own instead of sharing the chain-prefix screens between hits with the same group (slower; same results, for checking) | off |
 | `--new-hulls FILE` | record one toroid per convex hull, and none on a hull listed in FILE (lines of group, circumradius, inradius, hull face sizes, as `scripts/known_hulls.py` prints them from `runs/`); the rest are counted as `known-hull`. `mise run search` and the queue worker pass this by default, `mise run search ... --all-fillings` turns it off | off |
@@ -87,6 +88,10 @@ seeds and result signatures). Without `--resume` an existing output directory is
 A seed interrupted part-way is redone on resume; its results are not duplicated. After a resume
 the reject counts on the `done` line cover the last session only. `WATCH=1` prints live counters
 every 10 s, among them the time spent in the join's scans and in the exact tests on what they find.
+`SCANSTAT=1` prints, at the end of a run, what the scan engine did: rotation classes, memos and
+node scans, and for each of its parts the time and the counts (cells, directions, pairs, pairs
+skipped by range, line comparisons, matches). `SCAN_CHECK=1` runs the old scan as well at every
+node and reports every candidate only one of the two found (slow; for checking).
 
 Check a result independently (scipy convex hull):
 
@@ -201,6 +206,22 @@ first, for as long as everything fits in `--table-mem`; the log says what was bu
 that needs a level that is missing the search loops over the links as before, which costs little
 when it only happens near the root. On all 127 solids level 1 (all that `--depth 3 --any 2`
 needs) holds 9.4 million directions in 0.63 GB and takes 9 s to build.
+
+A scan has a part that depends only on the direction in which the chain node sees the seed
+axis, and nodes share that direction: the children of a node through links with the same
+rotation (a rotation class: on all solids the 34,405 links behind a triangle fall into 9,461
+classes, the 20,639 behind a pentagon into 2,403) and, below them, their children through the
+same through link. The scan engine (`src/scan.rs`) therefore takes the children of a node one
+rotation class at a time and does the shared part once per class and table: which merged
+directions are at an allowed angle (blocks of grid cells, then cells, then directions), and for
+every (rotation class of the table, end direction) pair among them that the seed can use, the
+normal of the plane through the two axes and a range of the node's offset along that normal
+outside which the pair has no match. What is left per node is one pass over those ranges and,
+for the few pairs in range, the rows of the class against the axis lines of the direction. The
+candidates are those of the node-by-node scan (same tests, same tolerances), in the same order,
+so everything after the scan is unchanged; within one parent the children are visited class by
+class instead of in list order, which changes nothing at any one chain node. `--old-scan` runs
+the scans node by node for comparison.
 
 A seed's nearest copy sits on the neighbouring axis of the same order, so below a closed-form
 distance from the centre their inscribed spheres overlap whatever the chain does. Those centres
