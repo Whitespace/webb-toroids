@@ -1,3 +1,4 @@
+mod canon;
 mod combine;
 mod decorate;
 mod geom;
@@ -1119,6 +1120,7 @@ fn main() {
     let mut third = 0usize;
     let mut outward = false;
     let mut list_seeds = false;
+    let mut all_seeds = false;
     let mut range: Option<(usize, usize)> = None;
     let mut outdir = "out".to_string();
     let mut only: Option<Vec<String>> = None;
@@ -1166,6 +1168,7 @@ fn main() {
             "--third" => { third = args[i + 1].parse().unwrap(); i += 1; }
             "--outward" => { outward = true; }
             "--list-seeds" => { list_seeds = true; }
+            "--all-seeds" => { all_seeds = true; }
             "--max-pairs" => { maxpairs = args[i + 1].parse().unwrap(); i += 1; }
             "--max-radius" => { maxrad = args[i + 1].parse().unwrap(); i += 1; }
             "--max-faces" => { maxfaces = args[i + 1].parse().unwrap(); i += 1; }
@@ -1211,11 +1214,15 @@ fn main() {
             }
         }
     }
+    // per seed, the first seed of the list that a rotation of the seed solid carries it onto
+    let first = canon::first_of_class(&lib, &seeds);
     if list_seeds {
-        // the seed list as --seed-range counts it: index, solid, order of the axis, exit face, its size
-        for (i, &(si, ai, f)) in seeds.iter().enumerate() { println!("{}\t{}\t{}\t{}\t{}", i, lib[si].name, lib[si].axes[ai].1, f, lib[si].faces[f].len()); }
+        // the seed list as --seed-range counts it: index, solid, order of the axis, exit face, its size,
+        // and the first seed of its class of congruent seeds (itself, unless the seed is a copy)
+        for (i, &(si, ai, f)) in seeds.iter().enumerate() { println!("{}\t{}\t{}\t{}\t{}\t{}", i, lib[si].name, lib[si].axes[ai].1, f, lib[si].faces[f].len(), first[i]); }
         return;
     }
+    let lo = range.map_or(0, |r| r.0.min(seeds.len()));
     if let Some((a, b)) = range { seeds = seeds[a.min(seeds.len())..b.min(seeds.len())].to_vec(); }
     // Output directory and checkpoint. checkpoint.txt holds the run's settings, every result's
     // dedupe signature and every completed seed, so --resume can skip finished seeds and append.
@@ -1233,8 +1240,17 @@ fn main() {
         + &(if maxfaces < usize::MAX { format!(" max-faces={}", maxfaces) } else { String::new() })
         + &(if maxpieces < usize::MAX { format!(" max-pieces={}", maxpieces) } else { String::new() })
         + &(if sample[0] > 1 { format!(" sample-l1={},{}", sample[0], sample[1]) } else { String::new() });
+    // Congruent seeds: `copy[i]` is the seed of this run that stands in for seed i, if any. That is
+    // the first seed of its class, and only when it is itself part of this run, so a run of any
+    // range finds what it found before. Off where the search is not the same for every copy: a
+    // sample takes links by their place in the list, and --partials files placements under the
+    // seed's axis number.
+    let cut = !all_seeds && !partials && sample[0] == 1;
+    let copy: Vec<Option<usize>> = (0..seeds.len()).map(|i| { let f = first[lo + i]; if cut && f != lo + i && f >= lo { Some(f - lo) } else { None } }).collect();
     let ckpath = format!("{}/checkpoint.txt", outdir);
     let mut done = vec![false; seeds.len()];
+    // seeds an earlier session marked finished without searching them
+    let mut marked = 0usize;
     let mut seen: HashSet<String> = HashSet::new();
     let mut nres = 0usize;
     let resuming = resume && std::path::Path::new(&ckpath).exists();
@@ -1251,8 +1267,16 @@ fn main() {
             else if let Some(x) = l.strip_prefix("sig ") {
                 if let Some((id, sig)) = x.split_once('\t') { if let Ok(id) = id.parse::<usize>() { nres = nres.max(id + 1); seen.insert(sig.to_string()); } }
             }
+            else if l.starts_with("congruent ") { marked += 1; }
+        }
+        if !cut && marked > 0 {
+            eprintln!("--resume: {} seeds of {} are marked finished as copies of other seeds and were not searched; this run would search every seed\n  (--all-seeds, --partials or SAMPLE_L1). Resume without that, or use a new --out directory.", marked, outdir);
+            std::process::exit(2);
         }
     }
+    // the copies still open: finished here and now, without a search
+    let skip: Vec<usize> = (0..seeds.len()).filter(|&i| !done[i] && copy[i].is_some()).collect();
+    let nold = done.iter().filter(|d| **d).count();
     let open = |name: &str| std::fs::OpenOptions::new().create(true).write(true).append(resuming).truncate(!resuming).open(format!("{}/{}", outdir, name)).unwrap();
     let mut tsv = open("results.tsv");
     let jsonl = open("results.jsonl");
@@ -1262,6 +1286,10 @@ fn main() {
         writeln!(tsv, "id\tclass\tgroup\tgenus\tpieces\tA_viol\tQ_missing\tQ_edges\thull\trin\trcirc\troundness\thull_faces\tV\tE\tF\tcontent\tchain").unwrap();
         writeln!(ckpt, "{}", config).unwrap();
     }
+    // A copy is recorded the way any finished seed is, with a line before it that says why and
+    // names its stand-in (both numbered as the "seed" lines are). One write per seed: a kill
+    // cannot leave the mark without the seed line.
+    for &i in &skip { ckpt.write_all(format!("congruent {} {}\nseed {}\n", i, copy[i].unwrap(), i).as_bytes()).unwrap(); done[i] = true; }
     let todo: Vec<usize> = (0..seeds.len()).filter(|i| !done[*i]).collect();
     let nfin = AtomicUsize::new(seeds.len() - todo.len());
     let hulls: Option<HashSet<String>> = new_hulls.as_ref().map(|f| std::fs::read_to_string(f).unwrap_or_else(|e| panic!("--new-hulls {}: {}", f, e)).lines().map(|l| l.to_string()).collect());
@@ -1269,6 +1297,10 @@ fn main() {
     let part = if partials { Some(std::fs::OpenOptions::new().create(true).append(true).open(format!("{}/partials.tsv", outdir)).unwrap()) } else { None };
     let shared = Mutex::new(Shared { seen, hulls, tsv, jsonl, ckpt, part, pkeys, n: nres, reasons: Default::default() });
     say(format!("{}{}", if resuming { "resuming: " } else { "" }, config));
+    if !skip.is_empty() {
+        say(format!("congruent seeds: {} are rotated copies of an earlier seed of this run and count as finished unsearched (--all-seeds searches them too)", skip.len()));
+        shared.lock().unwrap().reasons.insert("seed-congruent", skip.len() as u64);
+    }
     say(format!("through links {:?}", tab.thru.iter().map(|v| v.len()).collect::<Vec<_>>()));
     if use_join { say(format!("join: directions {:?} rotation classes {:?} (through {:?}) merged directions {:?} (through {:?})", tab.ud.iter().map(|v| v.n).collect::<Vec<_>>(),
         tab.rc[1].iter().map(|v| v.len()).collect::<Vec<_>>(), tab.rc[0].iter().map(|v| v.len()).collect::<Vec<_>>(),
@@ -1358,5 +1390,5 @@ fn main() {
     });
     let sh = shared.lock().unwrap();
     say(format!("done {:.1}s tests {} hits {} unique {} reasons {:?}{}", t0.elapsed().as_secs_f64(), tests.load(Ordering::Relaxed), hits.load(Ordering::Relaxed), sh.n, sh.reasons,
-        if todo.len() < seeds.len() { " (counts cover this session only; unique is the total)" } else { "" }));
+        if nold > 0 { " (counts cover this session only; unique is the total)" } else { "" }));
 }
