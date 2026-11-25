@@ -1,6 +1,7 @@
 mod combine;
 mod decorate;
 mod geom;
+mod pin;
 mod simd;
 mod solids;
 mod validate;
@@ -337,6 +338,11 @@ struct Ctx<'a> {
     /// the last link of the chain while `join_apply` is working on it: (solid, face in, turn, face out)
     pend: Option<(usize, usize, usize, usize)>,
     cand: Vec<(u32, u32)>,
+    /// pinned search (--hull): the order of the group axis the seed sits on, the work counters
+    /// (see PNAMES) and the links of the chain so far as (solid, face in, turn, face out)
+    pp: usize,
+    pn: [u64; 12],
+    pstack: Vec<(usize, usize, usize, usize)>,
 }
 
 /// Per-thread counters, pushed to the shared atomics now and then so the hot path never
@@ -827,6 +833,136 @@ fn dfs(ctx: &mut Ctx, w: &Xf, n: usize, depth: usize, any_left: usize, pieces: &
     }
 }
 
+/// `--hull`: what the pinned search needs besides the tables. `lines[n]` are the distinct axis
+/// lines of `ax[n]` (a point and the direction), in the order of `ud[n].lp`.
+struct Pin { hull: pin::Hull, lines: Vec<Vec<[f64; 6]>>, ordered: bool, loose: bool, cover: bool, gens: [Xf; 2] }
+const PNAMES: [&str; 12] = ["pin-nodes", "pin-placements", "pin-pruned-radius", "pin-pruned-chain", "pin-pruned-hull", "pin-pruned-orbit", "pin-closed", "pin-end-pruned", "pin-poses", "pin-subseeds", "pin-uncovered", "pin-poses-dead"];
+
+/// Pinned search: 0 if the piece may be part of a toroid with the given hull and group, else why
+/// not: 2 = too far from the seed axis (--max-radius, links only), 3 = its inscribed sphere
+/// overlaps a chain piece, 4 = it has a point outside the hull, 5 = its inscribed sphere overlaps
+/// an image of itself or of a chain piece under one of the 59 rotations, or the centre lies
+/// strictly inside it. Each is a case `validate` rejects, or a piece no toroid with this hull has.
+fn prune_pin(ctx: &Ctx, pin: &Pin, sl: usize, xl: &Xf, pieces: &[(usize, Xf)], link: bool) -> usize {
+    let cl = xl.t;
+    if link {
+        let u = ctx.u;
+        let off = sub(cl, scale(u, dot(cl, u)));
+        if dot(off, off) > ctx.maxrad * ctx.maxrad { return 2; }
+    }
+    let s = &ctx.lib[sl];
+    for &(s2, x) in pieces {
+        let r = s.inr + ctx.lib[s2].inr - 1e-4;
+        let d = sub(cl, x.t);
+        let d2 = dot(d, d);
+        if d2 > 1e-10 && d2 < r * r { return 3; }
+    }
+    if pin.hull.outside(ctx.lib, sl, xl) { return 4; }
+    if pin.hull.orbit_overlap(ctx.lib, cl, s.inr, pieces) { return 5; }
+    if dot(cl, cl) < s.radius * s.radius {
+        let o = mv(&mt(&xl.r), scale(cl, -1.0));
+        if norm(o) > 1e-6 && (0..s.faces.len()).all(|f| dot(s.fnorm[f], sub(o, s.v[s.faces[f][0]])) < -1e-6) { return 5; }
+    }
+    0
+}
+
+/// Pinned search, one end piece: entry `i` of `ax[n]` on the open face with frame `w`; its axis
+/// line passes through the centre. The chain closes if that line is an axis of the group of a
+/// matching order.
+fn entry_pin(ctx: &mut Ctx, pin: &Pin, w: &Xf, n: usize, i: usize, pieces: &mut Vec<(usize, Xf)>) {
+    let tab = ctx.tab;
+    let e = &tab.ax[n][i];
+    let wb = mv(&w.r, e.w);
+    let qg = match pin.hull.axis_order(wb) { Some(q) => q, None => return };
+    let bq = &e.bq[..e.nbq];
+    let cs = dot(ctx.u, wb);
+    let p = ctx.pp;
+    // as in the open search: the end axis is used with an order from `bq`, and the two axes must
+    // generate the whole group. --pin-loose drops both (any group axis whose order divides the
+    // order of the end piece's axis; the orbit is taken under the whole group in any case).
+    let ok = if pin.loose { e.order % qg == 0 } else { bq.contains(&qg) && tab.pq.iter().any(|x| x.0 == p && x.1 == qg && (x.2 - cs).abs() < 1e-7 && x.3.len() >= ctx.minorder) };
+    if !ok { return; }
+    if pin.ordered && bq[0] >= 3 && e.solid < ctx.a { return; }
+    let xb = w.mul(&e.xp);
+    let db = norm(xb.t);
+    if db < 1e-6 || db > ctx.maxrad { return; }
+    ctx.pn[6] += 1;
+    if prune_pin(ctx, pin, e.solid, &xb, pieces, false) != 0 { ctx.pn[7] += 1; return; }
+    pieces.push((e.solid, xb));
+    // a toroid inside the hull has this hull exactly when it has a vertex in every vertex orbit
+    let cov = pieces.iter().fold(0u64, |m, (s, x)| m | pin.hull.cover(ctx.lib, *s, x)) == pin.hull.all();
+    if pin.cover && !cov { ctx.pn[10] += 1; pieces.pop(); return; }
+    ctx.hits += 1;
+    ctx.st.hits += 1;
+    ctx.scratch.grp.clear();
+    ctx.scratch.grp.extend_from_slice(&pin.hull.grp);
+    let t0 = std::time::Instant::now();
+    let res = validate::validate(ctx.lib, pieces, [0.0; 3], ctx.screen, &mut ctx.scratch);
+    let ns = t0.elapsed().as_nanos() as u64;
+    ctx.st.val_ns += ns;
+    if let Ok(r) = &res { if r.a_viol == 0 && r.q_ok { *ctx.reasons.entry(if cov && (r.rcirc - pin.hull.rc).abs() < 1e-5 { "pin-raqt-on-hull" } else { "pin-raqt-other-hull" }).or_insert(0) += 1; } }
+    match res {
+        Err(r) => { let k = RNAMES.iter().position(|x| *x == r).unwrap_or(11); ctx.st.r[k] += 1; ctx.st.rns[k] += ns; *ctx.reasons.entry(r).or_insert(0) += 1; }
+        Ok(_) => {
+            let nd = ctx.desc.len();
+            for k in 0..ctx.pstack.len() { let (ls, lg, lk, lh) = ctx.pstack[k]; ctx.desc.push(format!("{}[f{} k{} > f{}]", ctx.lib[ls].name, lg, lk, lh)); }
+            ctx.desc.push(format!("{}[f{} k{} ax{}]", ctx.lib[e.solid].name, e.face, e.k, e.order));
+            let reps: Vec<(usize, Xf)> = pieces.clone();
+            record(ctx, &reps, &pin.gens, [0.0; 3], res);
+            ctx.desc.truncate(nd);
+        }
+    }
+    pieces.pop();
+}
+
+/// Pinned search, the end pieces on one open face: the axis lines of `ax[n]` that pass through
+/// the centre (the origin of the hull frame), seen in the frame of the face.
+fn test_pin(ctx: &mut Ctx, pin: &Pin, w: &Xf, n: usize, pieces: &mut Vec<(usize, Xf)>) {
+    let o = w.inv().t;
+    let lines = &pin.lines[n];
+    ctx.tests += lines.len() as u64;
+    ctx.st.tests += lines.len() as u64;
+    ctx.st.calls += 1;
+    if ctx.st.calls & 0xfff == 0 { ctx.st.flush(); }
+    let tab = ctx.tab;
+    for (l, x) in lines.iter().enumerate() {
+        let d = [x[0] - o[0], x[1] - o[1], x[2] - o[2]];
+        let c = [d[1] * x[5] - d[2] * x[4], d[2] * x[3] - d[0] * x[5], d[0] * x[4] - d[1] * x[3]];
+        if c[0] * c[0] + c[1] * c[1] + c[2] * c[2] > 1e-12 { continue; }
+        let ud = &tab.ud[n];
+        for m in ud.lent[l] as usize..ud.lent[l + 1] as usize { entry_pin(ctx, pin, w, n, ud.ent[m] as usize, pieces); }
+    }
+}
+
+/// Pinned search: `dfs` with the group known. Every link is tested against the hull and the 59
+/// rotations as soon as it is placed; links that differ only in their exit face share the test.
+fn dfs_pin(ctx: &mut Ctx, pin: &Pin, w: &Xf, n: usize, depth: usize, any_left: usize, pieces: &mut Vec<(usize, Xf)>) {
+    ctx.pn[0] += 1;
+    test_pin(ctx, pin, w, n, pieces);
+    if depth >= ctx.maxdepth { return; }
+    let tab = ctx.tab;
+    let list = if any_left == 0 { &tab.thru[n] } else { &tab.links[n] };
+    let mut last = (usize::MAX, 0, 0);
+    let mut dead = true;
+    let mut xl = Xf::ident();
+    for l in list {
+        if (l.solid, l.g, l.k) != last {
+            last = (l.solid, l.g, l.k);
+            xl = w.mul(&l.xp);
+            let why = prune_pin(ctx, pin, l.solid, &xl, pieces, true);
+            ctx.pn[1] += 1;
+            ctx.pn[why] += (why != 0) as u64;
+            dead = why != 0;
+        }
+        if dead { continue; }
+        pieces.push((l.solid, xl));
+        ctx.pstack.push((l.solid, l.g, l.k, l.h));
+        dfs_pin(ctx, pin, &w.mul(&l.exit), l.hn, depth + 1, if l.through { any_left } else { any_left - 1 }, pieces);
+        ctx.pstack.pop();
+        pieces.pop();
+    }
+}
+
 fn main() {
     let args: Vec<String> = std::env::args().collect();
     let mut solids_path = "solids.txt".to_string();
@@ -856,6 +992,8 @@ fn main() {
     let (mut rounds, mut beam) = (1usize, 8usize);
     let mut combine_dir: Option<String> = None;
     let mut maxpairs = 2_000_000usize;
+    let mut hull_file: Option<String> = None;
+    let (mut pin_ordered, mut pin_loose, mut pin_cover, mut pin_poses) = (false, false, false, false);
     let mut i = 1;
     while i < args.len() {
         match args[i].as_str() {
@@ -890,6 +1028,13 @@ fn main() {
             "--max-faces" => { maxfaces = args[i + 1].parse().unwrap(); i += 1; }
             "--max-pieces" => { maxpieces = args[i + 1].parse().unwrap(); i += 1; }
             "--out" => { outdir = args[i + 1].clone(); i += 1; }
+            // hull-first search: only toroids inside this convex hull (a vertex list in the frame of
+            // the hull catalogue), from seeds placed where an on-axis piece can touch it
+            "--hull" => { hull_file = Some(args[i + 1].clone()); i += 1; }
+            "--pin-ordered" => { pin_ordered = true; }
+            "--pin-loose" => { pin_loose = true; }
+            "--pin-cover" => { pin_cover = true; }
+            "--pin-poses" => { pin_poses = true; }
             "--links" => { links_only = Some(args[i + 1].split(',').map(|s| s.to_string()).collect()); i += 1; }
             "--only" => { only = Some(args[i + 1].split(',').map(|s| s.to_string()).collect()); i += 1; }
             "--seeds" => { seeds_only = Some(args[i + 1].split(',').map(|s| s.to_string()).collect()); i += 1; }
@@ -913,6 +1058,13 @@ fn main() {
         Some(l) => l.contains(&s.name),
     }).collect();
     let tab = build_tables(&lib, &active, &linkok, struts);
+    let pin: Option<Pin> = hull_file.as_ref().map(|f| {
+        let hull = pin::load(f);
+        let lines = tab.ud.iter().map(|u| { let mut v = Vec::new(); for d in 0..u.n { for l in u.lstart[d] as usize..u.lstart[d + 1] as usize { v.push([u.lp[l][0], u.lp[l][1], u.lp[l][2], u.w[0][d], u.w[1][d], u.w[2][d]]); } } v }).collect();
+        let phi = (1.0 + 5f64.sqrt()) / 2.0;
+        let gens = [Xf::about([0.0; 3], unit([0.0, 1.0, phi]), 0.4 * std::f64::consts::PI), Xf::about([0.0; 3], unit([1.0, 1.0, 1.0]), 2.0 * std::f64::consts::PI / 3.0)];
+        Pin { hull, lines, ordered: pin_ordered, loose: pin_loose, cover: pin_cover, gens }
+    });
     // seeds: (solid, axis, face rep under the axis stabiliser)
     let mut seeds: Vec<(usize, usize, usize)> = Vec::new();
     for (si, s) in lib.iter().enumerate() {
@@ -940,7 +1092,8 @@ fn main() {
         + &(if maxrad < f64::MAX { format!(" max-radius={}", maxrad) } else { String::new() })
         + &links_only.as_ref().map_or(String::new(), |l| format!(" links={}", l.join(",")))
         + &(if maxfaces < usize::MAX { format!(" max-faces={}", maxfaces) } else { String::new() })
-        + &(if maxpieces < usize::MAX { format!(" max-pieces={}", maxpieces) } else { String::new() });
+        + &(if maxpieces < usize::MAX { format!(" max-pieces={}", maxpieces) } else { String::new() })
+        + &hull_file.as_ref().map_or(String::new(), |f| format!(" hull={}{}{}{}", f, if pin_ordered { " pin-ordered" } else { "" }, if pin_loose { " pin-loose" } else { "" }, if pin_cover { " pin-cover" } else { "" }));
     let ckpath = format!("{}/checkpoint.txt", outdir);
     let mut done = vec![false; seeds.len()];
     let mut seen: HashSet<String> = HashSet::new();
@@ -978,6 +1131,7 @@ fn main() {
     let shared = Mutex::new(Shared { seen, hulls, tsv, jsonl, ckpt, part, pkeys, n: nres, reasons: Default::default() });
     say(format!("{}{}", if resuming { "resuming: " } else { "" }, config));
     say(format!("through links {:?}", tab.thru.iter().map(|v| v.len()).collect::<Vec<_>>()));
+    if let Some(p) = &pin { say(format!("pinned: hull R {:.6} rin {:.6} vertices {} in {} orbits, faces {} axis lines per polygon {:?}", p.hull.rc, p.hull.rin, p.hull.v.len(), p.hull.orb.len(), p.hull.planes.len(), p.lines.iter().map(|v| v.len()).collect::<Vec<_>>())); }
     if use_join { say(format!("join: directions {:?} rotation classes {:?} (through {:?}) merged directions {:?} (through {:?})", tab.ud.iter().map(|v| v.n).collect::<Vec<_>>(),
         tab.rc[1].iter().map(|v| v.len()).collect::<Vec<_>>(), tab.rc[0].iter().map(|v| v.len()).collect::<Vec<_>>(),
         tab.pt[1].iter().map(|v| v.n).collect::<Vec<_>>(), tab.pt[0].iter().map(|v| v.n).collect::<Vec<_>>())); }
@@ -1013,7 +1167,7 @@ fn main() {
                 let mut ctx = Ctx { lib: &lib, ai, screen: (near == 0 || frames) && !partials, partials, tab: &tab, a: si, u: s.axes[ai].0, maxdepth: depth, ordered: seeds_only.is_none(), minorder, near, shared: &shared, outdir: &outdir, tests: 0, hits: 0,
                     desc: vec![format!("{}[ax{} f{}]", s.name, s.axes[ai].1, f)], reasons: Default::default(), scratch: Default::default(),
                     pdiv: divisors(s.axes[ai].1).into_iter().filter(|x| *x >= 3).collect(), inside, st: Default::default(),
-                    axrot: Vec::new(), maxrad, pruned: 0, join: use_join, sbin: Box::new([false; 65536]), ssym: Box::new([false; 65536]), sdil: Vec::new(), share: use_share, check: std::env::var("SHARE_CHECK").is_ok(), gc: Default::default(), gce: Vec::new(), gcg: Vec::new(), gcent: Vec::new(), gcstab: Vec::new(), gc_np: 1, ex: [0.0; 3], ey: [0.0; 3], pre_ov: 0, pre_q: 0, pend: None, bins: Vec::new(), scos: Vec::new(), sqm: Vec::new(), srex: Vec::new(), seed_ov: 0, cand: Vec::new() };
+                    axrot: Vec::new(), maxrad, pruned: 0, join: use_join, sbin: Box::new([false; 65536]), ssym: Box::new([false; 65536]), sdil: Vec::new(), share: use_share, check: std::env::var("SHARE_CHECK").is_ok(), gc: Default::default(), gce: Vec::new(), gcg: Vec::new(), gcent: Vec::new(), gcstab: Vec::new(), gc_np: 1, ex: [0.0; 3], ey: [0.0; 3], pre_ov: 0, pre_q: 0, pend: None, bins: Vec::new(), scos: Vec::new(), sqm: Vec::new(), srex: Vec::new(), seed_ov: 0, cand: Vec::new(), pp: 0, pn: [0; 12], pstack: Vec::new() };
                 for x in &tab.pq {
                     if !ctx.pdiv.contains(&x.0) || x.3.len() < minorder { continue; }
                     let b = ((x.2 + 1.0) * 4096.0) as usize;
@@ -1039,6 +1193,39 @@ fn main() {
                 let w = s.frames[f][0];
                 // if even the closest allowed centre is beyond the radius limit, every hit of this seed
                 // would be a seed-overlap or out of range: nothing to search
+                if let Some(pin) = &pin {
+                    // The seed in every pose in which it touches the hull. Exit faces: all that the
+                    // seed's own symmetries about its axis make of `f` (the open search covers them
+                    // through the free roll), up to the rotations of the group that keep the placed seed.
+                    let ord = s.axes[ai].1;
+                    let p = if ord % 5 == 0 { 5 } else if ord % 3 == 0 { 3 } else { 0 };
+                    let stab: Vec<usize> = (0..s.syms.len()).filter(|&k| dot(mv(&s.syms[k], u), u).abs() > 1.0 - 1e-9).collect();
+                    let mut forbit: Vec<usize> = stab.iter().map(|&k| s.fperm[k][f]).collect();
+                    forbit.sort();
+                    forbit.dedup();
+                    let (h0, n0, c0) = (ctx.hits, ctx.pn[0], ctx.pn[6]);
+                    let poses = if p > 0 { pin.hull.poses(&lib, si, u, p) } else { Vec::new() };
+                    let mut plist: Vec<String> = Vec::new();
+                    for x in &poses {
+                        if norm(x.t) > maxrad || prune_pin(&ctx, pin, si, x, &[], false) != 0 { ctx.pn[11] += 1; continue; }
+                        ctx.pn[8] += 1;
+                        plist.push(format!("{:.4}", dot(x.t, mv(&x.r, u))));
+                        if pin_poses { continue; }
+                        let keep: Vec<usize> = stab.iter().cloned().filter(|&k| { let g = mmul(&x.r, &mmul(&s.syms[k], &mt(&x.r))); dist(mv(&g, x.t), x.t) < 1e-6 && pin.hull.grp.iter().any(|h| mclose(&h.r, &g, 1e-6)) }).collect();
+                        for &f2 in &forbit {
+                            if !keep.iter().all(|&k| s.fperm[k][f2] >= f2) { continue; }
+                            ctx.pn[9] += 1;
+                            ctx.u = mv(&x.r, u);
+                            ctx.pp = p;
+                            ctx.desc = vec![format!("{}[ax{} f{}] pinned at {:.4}", s.name, ord, f2, dot(x.t, ctx.u))];
+                            let mut pieces = vec![(ctx.a, *x)];
+                            let w = x.mul(&s.frames[f2][0]);
+                            dfs_pin(&mut ctx, pin, &w, s.faces[f2].len(), 0, any, &mut pieces);
+                        }
+                    }
+                    if !poses.is_empty() { say(format!("pin seed {} {} ax{} f{}: poses {} (dead {}) at [{}] nodes {} closed {} hits {}", i + range.map_or(0, |r| r.0), s.name, ord, f, plist.len(), poses.len() - plist.len(), plist.join(" "), ctx.pn[0] - n0, ctx.pn[6] - c0, ctx.hits - h0)); }
+                    for k in 0..12 { if ctx.pn[k] > 0 { *ctx.reasons.entry(PNAMES[k]).or_insert(0) += ctx.pn[k]; } }
+                } else
                 if ctx.srex.iter().all(|r| r - 2e-6 > maxrad) { ctx.reasons.insert("seed-dead", 1); } else { dfs(&mut ctx, &w, s.faces[f].len(), 0, any, &mut pieces); }
                 ctx.st.flush();
                 if ctx.seed_ov > 0 { *ctx.reasons.entry("seed-overlap").or_insert(0) += ctx.seed_ov; }
