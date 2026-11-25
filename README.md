@@ -62,7 +62,7 @@ Directly:
 | `--only a,b,c` | restrict the library to these solids (names as in `solids.txt`) | all |
 | `--seeds a,b,c` | restrict which solids may be the seed | all |
 | `--seed-range A:B` | run seeds A to B-1 only, to split a run | all |
-| `--all-seeds` | also search the seeds that are rotated copies of an earlier seed of the run (same toroids, about three times the work on all solids; for checking). `--list-seeds` prints the seed list with, in the last column, the first seed of each seed's class | off |
+| `--all-seeds` | also search the seeds that are rotated copies of an earlier seed of the run (same toroids, more work: 1,847 seeds instead of 667 on all solids; for checking). `--list-seeds` prints the seed list with, in the last column, the first seed of each seed's class | off |
 | `--threads T` | worker threads | all CPUs |
 | `--resume` | continue from `checkpoint.txt` in the output directory if there is one; refuses if the settings differ | off |
 | `--no-join` | visit the last chain level link by link, as before the join (slower; same results, for checking) | off |
@@ -220,14 +220,14 @@ distance from the centre their inscribed spheres overlap whatever the chain does
 are rejected before the group is built (`seed-overlap`), and a seed for which that distance
 exceeds `--max-radius` is skipped (`seed-dead`).
 
-The seed list holds every rotation axis of order 3, 4 or 5 of every solid and, under each axis,
-every face up to the rotations that keep that axis. Many of these seeds are copies of one
+The seed list holds every rotation axis of every solid whose order is a multiple of 3, 4 or 5
+and, under each axis, every face up to the rotations that keep that axis. Many of these seeds are copies of one
 another: a rotation of the solid that takes one seed's axis and exit face to another's takes the
 whole search with it, chain by chain, so the two find the same toroids, turned. Only the first
 seed of each such class is searched. Its copies are marked finished at start-up: `seed-congruent`
 in the `done` line, and in `checkpoint.txt` a line `congruent N M` (seed N is covered by seed M)
-before `seed N`. On all 127 solids 667 of the 1,847 seeds are searched, 548 of the 1,552 that are
-not dead. The set of toroids found is the same; the counts of hits, `valid` and `RAQT` fall,
+before `seed N`. On all 127 solids 667 of the 1,847 seeds are searched (with `--max-radius 9
+--min-group 60`: 548 of the 1,552 that are not dead). The set of toroids found is the same; the counts of hits, `valid` and `RAQT` fall,
 because a toroid is no longer found once for every copy of its seed. A copy is skipped only when
 the first seed of its class is part of the same run, so a `--seed-range` that begins inside a
 class still searches the copies it holds, and no range finds less than it did. Seed numbers do
