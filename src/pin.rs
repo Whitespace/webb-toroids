@@ -35,7 +35,8 @@ pub fn load(path: &str) -> Hull {
     let mut v: Vec<V3> = Vec::new();
     for l in txt.lines() {
         let c: Vec<f64> = l.split_whitespace().filter_map(|x| x.parse().ok()).collect();
-        if c.len() == 3 { v.push([c[0], c[1], c[2]]); }
+        // a list rounded to nine decimals can hold a point twice
+        if c.len() == 3 && !v.iter().any(|x| dist(*x, [c[0], c[1], c[2]]) < 1e-6) { v.push([c[0], c[1], c[2]]); }
     }
     assert!(v.len() >= 4, "--hull {}: no vertex list", path);
     let grp = icos();
