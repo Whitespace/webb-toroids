@@ -835,7 +835,10 @@ fn dfs(ctx: &mut Ctx, w: &Xf, n: usize, depth: usize, any_left: usize, pieces: &
 
 /// `--hull`: what the pinned search needs besides the tables. `lines[n]` are the distinct axis
 /// lines of `ax[n]` (a point and the direction), in the order of `ud[n].lp`.
-struct Pin { hull: pin::Hull, lines: Vec<Vec<[f64; 6]>>, ordered: bool, loose: bool, cover: bool, gens: [Xf; 2], skip: u32 }
+/// `keys[n]` holds, for every such line, its distance from the centre of the face and the |cos| of its
+/// angle to the face normal, in steps of 1e-5 with the neighbouring cells; `dmax2[n]` is the largest
+/// squared distance. A group axis that is the axis of an end piece on a face must show one of these pairs.
+struct Pin { hull: pin::Hull, lines: Vec<Vec<[f64; 6]>>, keys: Vec<HashSet<(i64, i64), std::hash::BuildHasherDefault<validate::Fx>>>, dmax2: Vec<f64>, ordered: bool, loose: bool, cover: bool, gens: [Xf; 2], skip: u32 }
 const PNAMES: [&str; 12] = ["pin-nodes", "pin-placements", "pin-pruned-radius", "pin-pruned-chain", "pin-pruned-hull", "pin-pruned-orbit", "pin-closed", "pin-end-pruned", "pin-poses", "pin-subseeds", "pin-uncovered", "pin-poses-dead"];
 
 /// Pinned search: 0 if the piece may be part of a toroid with the given hull and group, else why
@@ -933,6 +936,22 @@ fn entry_pin(ctx: &mut Ctx, pin: &Pin, w: &Xf, n: usize, i: usize, pieces: &mut 
 /// Pinned search, the end pieces on one open face: the axis lines of `ax[n]` that pass through
 /// the centre (the origin of the hull frame), seen in the frame of the face.
 fn test_pin(ctx: &mut Ctx, pin: &Pin, w: &Xf, n: usize, pieces: &mut Vec<(usize, Xf)>) {
+    // First the 31 axes of the group against the face alone: an end piece on this face can have
+    // one of them as its axis only if the axis lies at a distance from the centre of the face, and
+    // at an angle to its normal, that some axis line of `ax[n]` has. Nearly every face fails here.
+    if pin.skip & 32 == 0 {
+        let (c, nu) = (w.t, [w.r[0][2], w.r[1][2], w.r[2][2]]);
+        let mut hit = false;
+        for (a, _) in &pin.hull.axes {
+            let x = cross(c, *a);
+            let d2 = dot(x, x);
+            if d2 > pin.dmax2[n] { continue; }
+            if pin.keys[n].contains(&((d2.sqrt() * 1e5).round() as i64, (dot(nu, *a).abs() * 1e5).round() as i64)) { hit = true; break; }
+        }
+        ctx.tests += 31;
+        ctx.st.tests += 31;
+        if !hit { return; }
+    }
     let o = w.inv().t;
     let lines = &pin.lines[n];
     ctx.tests += lines.len() as u64;
@@ -1076,10 +1095,26 @@ fn main() {
     let pin: Option<Pin> = hull_file.as_ref().map(|f| {
         let hull = pin::load(f);
         let lines = tab.ud.iter().map(|u| { let mut v = Vec::new(); for d in 0..u.n { for l in u.lstart[d] as usize..u.lstart[d + 1] as usize { v.push([u.lp[l][0], u.lp[l][1], u.lp[l][2], u.w[0][d], u.w[1][d], u.w[2][d]]); } } v }).collect();
+        let lines: Vec<Vec<[f64; 6]>> = lines;
+        let mut keys = Vec::new();
+        let mut dmax2 = Vec::new();
+        for v in &lines {
+            let mut ks: HashSet<(i64, i64), std::hash::BuildHasherDefault<validate::Fx>> = Default::default();
+            let mut m: f64 = 0.0;
+            for x in v {
+                let c = cross([x[0], x[1], x[2]], [x[3], x[4], x[5]]);
+                let d = norm(c);
+                m = m.max(d);
+                let (a, b) = ((d * 1e5).round() as i64, (x[5].abs() * 1e5).round() as i64);
+                for da in -1..=1 { for db in -1..=1 { ks.insert((a + da, b + db)); } }
+            }
+            keys.push(ks);
+            dmax2.push((m + 1e-4) * (m + 1e-4));
+        }
         let phi = (1.0 + 5f64.sqrt()) / 2.0;
         let gens = [Xf::about([0.0; 3], unit([0.0, 1.0, phi]), 0.4 * std::f64::consts::PI), Xf::about([0.0; 3], unit([1.0, 1.0, 1.0]), 2.0 * std::f64::consts::PI / 3.0)];
         // PIN_SKIP: switch single tests off, to see what each one costs or loses (1 hull, 2 orbit, 4 exit-face reduction)
-        Pin { hull, lines, ordered: pin_ordered, loose: pin_loose, cover: pin_cover, gens, skip: std::env::var("PIN_SKIP").ok().and_then(|x| x.parse().ok()).unwrap_or(0) }
+        Pin { hull, lines, keys, dmax2, ordered: pin_ordered, loose: pin_loose, cover: pin_cover, gens, skip: std::env::var("PIN_SKIP").ok().and_then(|x| x.parse().ok()).unwrap_or(0) }
     });
     // seeds: (solid, axis, face rep under the axis stabiliser)
     let mut seeds: Vec<(usize, usize, usize)> = Vec::new();
@@ -1147,7 +1182,11 @@ fn main() {
     let shared = Mutex::new(Shared { seen, hulls, tsv, jsonl, ckpt, part, pkeys, n: nres, reasons: Default::default() });
     say(format!("{}{}", if resuming { "resuming: " } else { "" }, config));
     say(format!("through links {:?}", tab.thru.iter().map(|v| v.len()).collect::<Vec<_>>()));
-    if let Some(p) = &pin { say(format!("pinned: hull R {:.6} rin {:.6} vertices {} in {} orbits, faces {} axis lines per polygon {:?}", p.hull.rc, p.hull.rin, p.hull.v.len(), p.hull.orb.len(), p.hull.planes.len(), p.lines.iter().map(|v| v.len()).collect::<Vec<_>>())); }
+    if let Some(p) = &pin {
+        let mut fs: Vec<(usize, usize)> = Vec::new();
+        for n in &p.hull.nface { match fs.iter_mut().find(|x| x.0 == *n) { Some(x) => x.1 += 1, None => fs.push((*n, 1)) } }
+        say(format!("pinned: hull R {:.6} rin {:.6} vertices {} in {} orbits, faces {} (corners x count {:?}), axis lines per polygon {:?}", p.hull.rc, p.hull.rin, p.hull.v.len(), p.hull.orb.len(), p.hull.planes.len(), fs, p.lines.iter().map(|v| v.len()).collect::<Vec<_>>()));
+    }
     if use_join { say(format!("join: directions {:?} rotation classes {:?} (through {:?}) merged directions {:?} (through {:?})", tab.ud.iter().map(|v| v.n).collect::<Vec<_>>(),
         tab.rc[1].iter().map(|v| v.len()).collect::<Vec<_>>(), tab.rc[0].iter().map(|v| v.len()).collect::<Vec<_>>(),
         tab.pt[1].iter().map(|v| v.n).collect::<Vec<_>>(), tab.pt[0].iter().map(|v| v.n).collect::<Vec<_>>())); }
@@ -1220,7 +1259,10 @@ fn main() {
                     forbit.sort();
                     forbit.dedup();
                     let (h0, n0, c0) = (ctx.hits, ctx.pn[0], ctx.pn[6]);
-                    let poses = if p > 0 { pin.hull.poses(&lib, si, u, p) } else { Vec::new() };
+                    // an axis that a symmetry of the solid carries to an earlier axis gives the same placed
+                    // solids and the same chains (the exit faces follow the symmetry): searched there
+                    let first = !(0..ai).any(|aj| s.syms.iter().any(|m| dot(mv(m, u), s.axes[aj].0).abs() > 1.0 - 1e-9));
+                    let poses = if p > 0 && (first || pin.skip & 64 != 0) { pin.hull.poses(&lib, si, u, p) } else { Vec::new() };
                     let mut plist: Vec<String> = Vec::new();
                     for x in &poses {
                         if norm(x.t) > maxrad || prune_pin(&ctx, pin, si, x, &[], false) != 0 { ctx.pn[11] += 1; continue; }
