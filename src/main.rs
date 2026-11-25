@@ -1310,6 +1310,10 @@ fn main() {
         tab.ax.iter().map(|v| v.len()).collect::<Vec<_>>(), tab.links.iter().map(|v| v.len()).collect::<Vec<_>>()));
     let next = AtomicUsize::new(0);
     let (tests, hits) = (AtomicU64::new(0), AtomicU64::new(0));
+    // REV_AXIS=1 hands the search every seed axis the other way round. A check: the axis list
+    // stores one of the two directions of a line, and neither the hits nor the results may
+    // depend on which (the seed list and the congruent-seed cut rely on it).
+    let rev_axis = std::env::var("REV_AXIS").is_ok();
     let t0 = std::time::Instant::now();
     std::thread::scope(|sc| {
         if std::env::var("WATCH").is_ok() {
@@ -1329,13 +1333,13 @@ fn main() {
                 let i = todo[k];
                 let (si, ai, f) = seeds[i];
                 let s = &lib[si];
-                let u = s.axes[ai].0;
+                let u = if rev_axis { scale(s.axes[ai].0, -1.0) } else { s.axes[ai].0 };
                 let mut inside = (f64::MIN, f64::MAX);
                 for f in 0..s.faces.len() {
                     let (a, b) = (dot(s.fnorm[f], u), dot(s.fnorm[f], s.v[s.faces[f][0]]) - 1e-6);
                     if a > 0.0 { inside.1 = inside.1.min(b / a); } else if a < 0.0 { inside.0 = inside.0.max(b / a); }
                 }
-                let mut ctx = Ctx { lib: &lib, ai, screen: (near == 0 || frames) && !partials, partials, tab: &tab, a: si, u: s.axes[ai].0, maxdepth: depth, ordered: seeds_only.is_none(), minorder, near, shared: &shared, outdir: &outdir, tests: 0, hits: 0,
+                let mut ctx = Ctx { lib: &lib, ai, screen: (near == 0 || frames) && !partials, partials, tab: &tab, a: si, u, maxdepth: depth, ordered: seeds_only.is_none(), minorder, near, shared: &shared, outdir: &outdir, tests: 0, hits: 0,
                     desc: vec![format!("{}[ax{} f{}]", s.name, s.axes[ai].1, f)], reasons: Default::default(), scratch: Default::default(),
                     pdiv: divisors(s.axes[ai].1).into_iter().filter(|x| *x >= 3).collect(), inside, st: Default::default(),
                     axrot: Vec::new(), maxrad, pruned: 0, join: use_join, sbin: Box::new([false; 65536]), ssym: Box::new([false; 65536]), sdil: Vec::new(), share: use_share, check: std::env::var("SHARE_CHECK").is_ok(), gc: Default::default(), gce: Vec::new(), gcg: Vec::new(), gcent: Vec::new(), gcstab: Vec::new(), gc_np: 1, ex: [0.0; 3], ey: [0.0; 3], pre_ov: 0, pre_q: 0, pend: Vec::new(), bins: Vec::new(), scos: Vec::new(), sqm: Vec::new(), srex: Vec::new(), seed_ov: 0, cand: Vec::new(), suffix: use_suffix, pool: Vec::new(), watch: std::env::var("WATCH").is_ok() };

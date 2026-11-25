@@ -62,6 +62,7 @@ Directly:
 | `--only a,b,c` | restrict the library to these solids (names as in `solids.txt`) | all |
 | `--seeds a,b,c` | restrict which solids may be the seed | all |
 | `--seed-range A:B` | run seeds A to B-1 only, to split a run | all |
+| `--all-seeds` | also search the seeds that are rotated copies of an earlier seed of the run (same toroids, about three times the work on all solids; for checking). `--list-seeds` prints the seed list with, in the last column, the first seed of each seed's class | off |
 | `--threads T` | worker threads | all CPUs |
 | `--resume` | continue from `checkpoint.txt` in the output directory if there is one; refuses if the settings differ | off |
 | `--no-join` | visit the last chain level link by link, as before the join (slower; same results, for checking) | off |
@@ -218,6 +219,25 @@ A seed's nearest copy sits on the neighbouring axis of the same order, so below 
 distance from the centre their inscribed spheres overlap whatever the chain does. Those centres
 are rejected before the group is built (`seed-overlap`), and a seed for which that distance
 exceeds `--max-radius` is skipped (`seed-dead`).
+
+The seed list holds every rotation axis of order 3, 4 or 5 of every solid and, under each axis,
+every face up to the rotations that keep that axis. Many of these seeds are copies of one
+another: a rotation of the solid that takes one seed's axis and exit face to another's takes the
+whole search with it, chain by chain, so the two find the same toroids, turned. Only the first
+seed of each such class is searched. Its copies are marked finished at start-up: `seed-congruent`
+in the `done` line, and in `checkpoint.txt` a line `congruent N M` (seed N is covered by seed M)
+before `seed N`. On all 127 solids 667 of the 1,847 seeds are searched, 548 of the 1,552 that are
+not dead. The set of toroids found is the same; the counts of hits, `valid` and `RAQT` fall,
+because a toroid is no longer found once for every copy of its seed. A copy is skipped only when
+the first seed of its class is part of the same run, so a `--seed-range` that begins inside a
+class still searches the copies it holds, and no range finds less than it did. Seed numbers do
+not change, and a run begun by an older build resumes as it is: the seeds it finished stay
+finished, its open copies are marked. `--all-seeds` searches every seed as before; it will not
+resume a directory in which copies were skipped. `--partials` (its placements are filed under
+the seed's axis number) and the benchmark aid `SAMPLE_L1` search every seed too. `REV_AXIS=1`
+runs the search with every seed axis pointing the other way, for checking: the list stores one
+direction per axis line, a rotation may give the other, and the hits and results must not
+depend on which.
 
 Many hits at one chain node generate the same group, and most of them fail on what the chain
 so far does under that group, whatever is attached afterwards. So per node and group the
