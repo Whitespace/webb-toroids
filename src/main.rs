@@ -341,7 +341,7 @@ struct Ctx<'a> {
     /// pinned search (--hull): the order of the group axis the seed sits on, the work counters
     /// (see PNAMES) and the links of the chain so far as (solid, face in, turn, face out)
     pp: usize,
-    pn: [u64; 14],
+    pn: [u64; 12],
     pstack: Vec<(usize, usize, usize, usize)>,
     /// pinned search, two arms: the closed arms of the pinned piece (see `Arm`), whether arms are being
     /// collected, the face of the pinned piece the current arm leaves through, and the --any budget
@@ -846,8 +846,8 @@ fn dfs(ctx: &mut Ctx, w: &Xf, n: usize, depth: usize, any_left: usize, pieces: &
 /// `keys[n]` holds, for every such line, its distance from the centre of the face and the |cos| of its
 /// angle to the face normal, in steps of 1e-5 with the neighbouring cells; `dmax2[n]` is the largest
 /// squared distance. A group axis that is the axis of an end piece on a face must show one of these pairs.
-struct Pin { hull: pin::Hull, lines: Vec<Vec<[f64; 6]>>, keys: Vec<HashSet<(i64, i64), std::hash::BuildHasherDefault<validate::Fx>>>, dmax2: Vec<f64>, ordered: bool, loose: bool, cover: bool, gens: [Xf; 2], skip: u32, struts: bool, pj: Option<PJoin> }
-const PNAMES: [&str; 14] = ["pin-nodes", "pin-placements", "pin-pruned-radius", "pin-pruned-chain", "pin-pruned-hull", "pin-pruned-orbit", "pin-closed", "pin-end-pruned", "pin-poses", "pin-subseeds", "pin-uncovered", "pin-poses-dead", "pin-joins", "pin-join-links"];
+struct Pin { hull: pin::Hull, lines: Vec<Vec<[f64; 6]>>, keys: Vec<HashSet<(i64, i64), std::hash::BuildHasherDefault<validate::Fx>>>, dmax2: Vec<f64>, ordered: bool, loose: bool, cover: bool, gens: [Xf; 2], skip: u32, struts: bool }
+const PNAMES: [&str; 12] = ["pin-nodes", "pin-placements", "pin-pruned-radius", "pin-pruned-chain", "pin-pruned-hull", "pin-pruned-orbit", "pin-closed", "pin-end-pruned", "pin-poses", "pin-subseeds", "pin-uncovered", "pin-poses-dead"];
 
 /// Pinned search: 0 if the piece may be part of a toroid with the given hull and group, else why
 /// not: 2 = too far from the seed axis (--max-radius, links only), 3 = its inscribed sphere
@@ -1052,121 +1052,6 @@ fn test_pin(ctx: &mut Ctx, pin: &Pin, w: &Xf, n: usize, any_left: usize, pieces:
     }
 }
 
-/// Pinned search, the join: at a node where the next link that is not a through link is the last
-/// one the budgets allow, everything after it is a stack of struts and the end piece. The end
-/// piece's axis must be one of the 31 axis lines of the group, so the links worth placing can be
-/// looked up instead of tried one by one. Only strut mode (a strut keeps the polygon).
-/// `vdir[m]`: every direction an end piece's axis can have in the frame of a face of m corners
-/// when the end piece sits on that face or on a stack of up to `jmax` struts over it; direction d
-/// has the axis lines through the points `vpt[m][vstart[m][d]..vstart[m][d + 1]]`.
-/// `key[n]`, `val[n]`: for the links entered through a polygon of n corners, every (rotation class
-/// of `rc[1][n]`, direction of `vdir` of its exit polygon), sorted by the cell (`pj_key`) of the
-/// direction in the frame of the entry face. `thru[n]`: the through links' indices in `links[n]`.
-struct PJoin { vdir: Vec<Vec<V3>>, vstart: Vec<Vec<u32>>, vpt: Vec<Vec<V3>>, key: Vec<Vec<u64>>, val: Vec<Vec<(u32, u32)>>, thru: Vec<Vec<u32>>, jmax: usize }
-/// cells of 1e-4 per coordinate of a unit vector
-const PJQ: f64 = 1e4;
-fn pj_key(i: [i64; 3]) -> u64 { (((i[0] + (1 << 20)) as u64) << 42) | (((i[1] + (1 << 20)) as u64) << 21) | ((i[2] + (1 << 20)) as u64) }
-
-fn build_pjoin(tab: &Tables, jmax: usize) -> PJoin {
-    let (mut vdir, mut vstart, mut vpt) = (Vec::new(), Vec::new(), Vec::new());
-    for m in 0..tab.ud.len() {
-        let u = &tab.ud[m];
-        // the stacks of at most jmax struts over a face of m corners, as the frame of the last open face
-        let mut stacks: Vec<Xf> = vec![Xf::ident()];
-        let mut a = 0;
-        for _ in 0..jmax {
-            let b = stacks.len();
-            for i in a..b { for l in &tab.thru[m] { assert_eq!(l.hn, m); let x = stacks[i].mul(&l.exit); stacks.push(x); } }
-            a = b;
-        }
-        let mut keys: std::collections::HashMap<[i64; 3], usize> = Default::default();
-        let mut dirs: Vec<V3> = Vec::new();
-        let mut pts: Vec<Vec<V3>> = Vec::new();
-        for x in &stacks { for d in 0..u.n {
-            let w = mv(&x.r, [u.w[0][d], u.w[1][d], u.w[2][d]]);
-            let k = [(w[0] * 1e7).round() as i64, (w[1] * 1e7).round() as i64, (w[2] * 1e7).round() as i64];
-            let di = *keys.entry(k).or_insert_with(|| { dirs.push(w); pts.push(Vec::new()); dirs.len() - 1 });
-            for l in u.lstart[d] as usize..u.lstart[d + 1] as usize {
-                // the same line twice (two stacks with the same frame) is kept once
-                let p = x.ap(u.lp[l]);
-                if !pts[di].iter().any(|q| { let c = cross(sub(*q, p), dirs[di]); dot(c, c) < 1e-18 }) { pts[di].push(p); }
-            }
-        } }
-        let mut st = vec![0u32];
-        let mut flat: Vec<V3> = Vec::new();
-        for p in &pts { flat.extend_from_slice(p); st.push(flat.len() as u32); }
-        vdir.push(dirs);
-        vstart.push(st);
-        vpt.push(flat);
-    }
-    let (mut key, mut val, mut thru) = (Vec::new(), Vec::new(), Vec::new());
-    for n in 0..tab.links.len() {
-        let list = &tab.links[n];
-        let mut e: Vec<(u64, u32, u32)> = Vec::new();
-        for (ci, c) in tab.rc[1][n].iter().enumerate() {
-            if c.links.iter().all(|&li| list[li as usize].through) { continue; }
-            for (di, d) in vdir[c.hn].iter().enumerate() {
-                let x = mv(&c.r, *d);
-                e.push((pj_key([(x[0] * PJQ).round() as i64, (x[1] * PJQ).round() as i64, (x[2] * PJQ).round() as i64]), ci as u32, di as u32));
-            }
-        }
-        e.sort_unstable();
-        key.push(e.iter().map(|x| x.0).collect());
-        val.push(e.iter().map(|x| (x.1, x.2)).collect());
-        thru.push((0..list.len() as u32).filter(|&i| list[i as usize].through).collect());
-    }
-    PJoin { vdir, vstart, vpt, key, val, thru, jmax }
-}
-
-/// Pinned search, the join at one node (frame `w` of its open face of n corners): the indices in
-/// `links[n]` of the through links and of every other link that has, on its exit face or on a
-/// stack of struts over it, room for an end piece whose axis is a group axis line through the
-/// centre. Looser than the tests of `test_pin` and `entry_pin` (3e-6 against 1e-6), which decide:
-/// a link listed here without need costs a visit, a link not listed has no end piece.
-fn join_pin(ctx: &Ctx, pin: &Pin, pj: &PJoin, w: &Xf, n: usize, out: &mut Vec<u32>) {
-    let tab = ctx.tab;
-    let o = w.inv().t;
-    let rt = mt(&w.r);
-    let (cls, list) = (&tab.rc[1][n], &tab.links[n]);
-    let (keys, vals) = (&pj.key[n], &pj.val[n]);
-    out.clear();
-    for (a, _) in &pin.hull.axes { for sg in [1.0, -1.0] {
-        let t = scale(mv(&rt, *a), sg);
-        // the cell of the direction, and the neighbour where it lies within 5e-6 of a cell wall
-        let mut cs = [[0i64; 2]; 3];
-        let mut nc = [1usize; 3];
-        for k in 0..3 {
-            let f = t[k] * PJQ;
-            let r = f.round();
-            cs[k][0] = r as i64;
-            if (f - r).abs() > 0.45 { cs[k][1] = r as i64 + if f > r { 1 } else { -1 }; nc[k] = 2; }
-        }
-        for i0 in 0..nc[0] { for i1 in 0..nc[1] { for i2 in 0..nc[2] {
-            let k = pj_key([cs[0][i0], cs[1][i1], cs[2][i2]]);
-            let mut i = keys.partition_point(|x| *x < k);
-            while i < keys.len() && keys[i] == k {
-                let (ci, di) = vals[i];
-                i += 1;
-                let c = &cls[ci as usize];
-                let x = mv(&c.r, pj.vdir[c.hn][di as usize]);
-                if (x[0] - t[0]).abs() > 3e-6 || (x[1] - t[1]).abs() > 3e-6 || (x[2] - t[2]).abs() > 3e-6 { continue; }
-                for p in &pj.vpt[c.hn][pj.vstart[c.hn][di as usize] as usize..pj.vstart[c.hn][di as usize + 1] as usize] {
-                    // the axis line in the frame of the node, per link of the class: through the centre?
-                    let rp = sub(mv(&c.r, *p), o);
-                    for (j, &li) in c.links.iter().enumerate() {
-                        if list[li as usize].through { continue; }
-                        let cr = cross(add(rp, c.t[j]), x);
-                        if dot(cr, cr) < 1e-11 { out.push(li); }
-                    }
-                }
-            }
-        } } }
-    } }
-    out.extend_from_slice(&pj.thru[n]);
-    out.sort_unstable();
-    out.dedup();
-}
-
 /// Pinned search: `dfs` with the group known. Every link is tested against the hull and the 59
 /// rotations as soon as it is placed; links that differ only in their exit face share the test.
 fn dfs_pin(ctx: &mut Ctx, pin: &Pin, w: &Xf, n: usize, depth: usize, any_left: usize, pieces: &mut Vec<(usize, Xf)>) {
@@ -1178,23 +1063,7 @@ fn dfs_pin(ctx: &mut Ctx, pin: &Pin, w: &Xf, n: usize, depth: usize, any_left: u
     let mut last = (usize::MAX, 0, 0);
     let mut dead = true;
     let mut xl = Xf::ident();
-    // The join: when a link that is not a through link leaves only struts and the end piece to
-    // come (it is the last one --any allows, or the last one --depth allows), only the links of
-    // `join_pin` are visited. The visit itself is unchanged, so the join decides nothing but
-    // which links are worth it.
-    let mut cand: Option<Vec<u32>> = None;
-    if any_left >= 1 { if let Some(pj) = &pin.pj {
-        if (any_left == 1 || depth + 1 >= ctx.maxdepth) && ctx.maxdepth - depth - 1 <= pj.jmax {
-            let mut c = Vec::new();
-            join_pin(ctx, pin, pj, w, n, &mut c);
-            ctx.pn[12] += 1;
-            ctx.pn[13] += c.len() as u64;
-            cand = Some(c);
-        }
-    } }
-    let nl = match &cand { Some(c) => c.len(), None => list.len() };
-    for ii in 0..nl {
-        let l = match &cand { Some(c) => &list[c[ii] as usize], None => &list[ii] };
+    for l in list {
         if (l.solid, l.g, l.k) != last {
             last = (l.solid, l.g, l.k);
             xl = w.mul(&l.xp);
@@ -1329,10 +1198,8 @@ fn main() {
         let phi = (1.0 + 5f64.sqrt()) / 2.0;
         let gens = [Xf::about([0.0; 3], unit([0.0, 1.0, phi]), 0.4 * std::f64::consts::PI), Xf::about([0.0; 3], unit([1.0, 1.0, 1.0]), 2.0 * std::f64::consts::PI / 3.0)];
         // PIN_SKIP: switch single tests off, to see what each one costs or loses (1 hull, 2 orbit, 4 exit-face reduction)
-        Pin { hull, lines, keys, dmax2, ordered: pin_ordered, loose: pin_loose, cover: pin_cover, gens, skip: std::env::var("PIN_SKIP").ok().and_then(|x| x.parse().ok()).unwrap_or(0), struts, pj: None }
+        Pin { hull, lines, keys, dmax2, ordered: pin_ordered, loose: pin_loose, cover: pin_cover, gens, skip: std::env::var("PIN_SKIP").ok().and_then(|x| x.parse().ok()).unwrap_or(0), struts }
     });
-    // the join tables of the pinned search: strut mode only; PIN_SKIP bit 256 switches the join off
-    let pin = pin.map(|mut p| { if struts && p.skip & 256 == 0 { p.pj = Some(build_pjoin(&tab, depth.saturating_sub(1).min(5))); } p });
     // seeds: (solid, axis, face rep under the axis stabiliser)
     let mut seeds: Vec<(usize, usize, usize)> = Vec::new();
     for (si, s) in lib.iter().enumerate() {
@@ -1403,7 +1270,6 @@ fn main() {
         let mut fs: Vec<(usize, usize)> = Vec::new();
         for n in &p.hull.nface { match fs.iter_mut().find(|x| x.0 == *n) { Some(x) => x.1 += 1, None => fs.push((*n, 1)) } }
         say(format!("pinned: hull R {:.6} rin {:.6} vertices {} in {} orbits, faces {} (corners x count {:?}), axis lines per polygon {:?}", p.hull.rc, p.hull.rin, p.hull.v.len(), p.hull.orb.len(), p.hull.planes.len(), fs, p.lines.iter().map(|v| v.len()).collect::<Vec<_>>()));
-        if let Some(pj) = &p.pj { say(format!("pinned join: struts up to {}, end directions per polygon {:?} axis lines {:?} table entries {:?}", pj.jmax, pj.vdir.iter().map(|v| v.len()).collect::<Vec<_>>(), pj.vpt.iter().map(|v| v.len()).collect::<Vec<_>>(), pj.key.iter().map(|v| v.len()).collect::<Vec<_>>())); }
     }
     if use_join { say(format!("join: directions {:?} rotation classes {:?} (through {:?}) merged directions {:?} (through {:?})", tab.ud.iter().map(|v| v.n).collect::<Vec<_>>(),
         tab.rc[1].iter().map(|v| v.len()).collect::<Vec<_>>(), tab.rc[0].iter().map(|v| v.len()).collect::<Vec<_>>(),
@@ -1440,7 +1306,7 @@ fn main() {
                 let mut ctx = Ctx { lib: &lib, ai, screen: (near == 0 || frames) && !partials, partials, tab: &tab, a: si, u: s.axes[ai].0, maxdepth: depth, ordered: seeds_only.is_none(), minorder, near, shared: &shared, outdir: &outdir, tests: 0, hits: 0,
                     desc: vec![format!("{}[ax{} f{}]", s.name, s.axes[ai].1, f)], reasons: Default::default(), scratch: Default::default(),
                     pdiv: divisors(s.axes[ai].1).into_iter().filter(|x| *x >= 3).collect(), inside, st: Default::default(),
-                    axrot: Vec::new(), maxrad, pruned: 0, join: use_join, sbin: Box::new([false; 65536]), ssym: Box::new([false; 65536]), sdil: Vec::new(), share: use_share, check: std::env::var("SHARE_CHECK").is_ok(), gc: Default::default(), gce: Vec::new(), gcg: Vec::new(), gcent: Vec::new(), gcstab: Vec::new(), gc_np: 1, ex: [0.0; 3], ey: [0.0; 3], pre_ov: 0, pre_q: 0, pend: None, bins: Vec::new(), scos: Vec::new(), sqm: Vec::new(), srex: Vec::new(), seed_ov: 0, cand: Vec::new(), pp: 0, pn: [0; 14], pstack: Vec::new(), arms: Default::default(), newarms: Vec::new(), collect: false, aface: 0, anytot: any, pairs: 0 };
+                    axrot: Vec::new(), maxrad, pruned: 0, join: use_join, sbin: Box::new([false; 65536]), ssym: Box::new([false; 65536]), sdil: Vec::new(), share: use_share, check: std::env::var("SHARE_CHECK").is_ok(), gc: Default::default(), gce: Vec::new(), gcg: Vec::new(), gcent: Vec::new(), gcstab: Vec::new(), gc_np: 1, ex: [0.0; 3], ey: [0.0; 3], pre_ov: 0, pre_q: 0, pend: None, bins: Vec::new(), scos: Vec::new(), sqm: Vec::new(), srex: Vec::new(), seed_ov: 0, cand: Vec::new(), pp: 0, pn: [0; 12], pstack: Vec::new(), arms: Default::default(), newarms: Vec::new(), collect: false, aface: 0, anytot: any, pairs: 0 };
                 for x in &tab.pq {
                     if !ctx.pdiv.contains(&x.0) || x.3.len() < minorder { continue; }
                     let b = ((x.2 + 1.0) * 4096.0) as usize;
@@ -1523,7 +1389,7 @@ fn main() {
                     }
                     if !poses.is_empty() { say(format!("pin seed {} {} ax{} f{}: poses {} (dead {}) at [{}] nodes {} closed {} hits {} pairs {} arms {}", i + range.map_or(0, |r| r.0), s.name, ord, f, plist.len(), poses.len() - plist.len(), plist.join(" "), ctx.pn[0] - n0, ctx.pn[6] - c0, ctx.hits - h0, ctx.pairs, ctx.arms.len())); }
                     if ctx.pairs > 0 { *ctx.reasons.entry("pin-pairs").or_insert(0) += ctx.pairs; }
-                    for k in 0..14 { if ctx.pn[k] > 0 { *ctx.reasons.entry(PNAMES[k]).or_insert(0) += ctx.pn[k]; } }
+                    for k in 0..12 { if ctx.pn[k] > 0 { *ctx.reasons.entry(PNAMES[k]).or_insert(0) += ctx.pn[k]; } }
                 } else
                 if ctx.srex.iter().all(|r| r - 2e-6 > maxrad) { ctx.reasons.insert("seed-dead", 1); } else { dfs(&mut ctx, &w, s.faces[f].len(), 0, any, &mut pieces); }
                 ctx.st.flush();
