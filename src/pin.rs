@@ -36,7 +36,15 @@ pub fn icos() -> Vec<Xf> {
     closure(&[Xf::about(o0, unit([0.0, 1.0, phi]), 0.4 * std::f64::consts::PI), Xf::about(o0, unit([1.0, 1.0, 1.0]), 2.0 * std::f64::consts::PI / 3.0)], 60).unwrap()
 }
 
-pub fn load(path: &str) -> Hull {
+/// The octahedral rotation group, in the frame `build_tables` uses for it (4-fold axes along x, y, z).
+pub fn octa() -> Vec<Xf> {
+    let o0 = [0.0; 3];
+    closure(&[Xf::about(o0, [0.0, 0.0, 1.0], 0.5 * std::f64::consts::PI), Xf::about(o0, [1.0, 0.0, 0.0], 0.5 * std::f64::consts::PI)], 24).unwrap()
+}
+
+/// `order` is 60 (icosahedral) or 24 (octahedral: `--pin-group 24`, there as a control, because
+/// octahedral toroids are known on nine hulls and icosahedral ones on two).
+pub fn load(path: &str, order: usize) -> Hull {
     let txt = std::fs::read_to_string(path).unwrap_or_else(|e| panic!("--hull {}: {}", path, e));
     let mut v: Vec<V3> = Vec::new();
     for l in txt.lines() {
@@ -45,12 +53,12 @@ pub fn load(path: &str) -> Hull {
         if c.len() == 3 && !v.iter().any(|x| dist(*x, [c[0], c[1], c[2]]) < 1e-6) { v.push([c[0], c[1], c[2]]); }
     }
     assert!(v.len() >= 4, "--hull {}: no vertex list", path);
-    let grp = icos();
-    assert_eq!(grp.len(), 60);
-    for g in &grp { for p in &v { let q = mv(&g.r, *p); assert!(v.iter().any(|x| dist(*x, q) < 1e-6), "--hull {}: the vertex list is not invariant under the icosahedral group in the catalogue frame", path); } }
+    let grp = if order == 24 { octa() } else { icos() };
+    assert_eq!(grp.len(), order);
+    for g in &grp { for p in &v { let q = mv(&g.r, *p); assert!(v.iter().any(|x| dist(*x, q) < 1e-6), "--hull {}: the vertex list is not invariant under the rotation group of order {} in its standard frame", path, order); } }
     let rs: Vec<M3> = grp.iter().map(|x| x.r).collect();
     let axes = group_axes(&rs);
-    assert_eq!(axes.len(), 31);
+    assert_eq!(axes.len(), if order == 24 { 13 } else { 31 });
     // every hull edge has length 1, so the faces are the supporting planes through unit pairs
     let mut planes: Vec<(V3, f64)> = Vec::new();
     for i in 0..v.len() { for j in 0..i {
@@ -80,7 +88,7 @@ pub fn load(path: &str) -> Hull {
         orb.push((dot(v[i], v[i]), o));
     }
     let mut fold = None;
-    if std::env::var("PIN_NOFOLD").is_err() && v.iter().all(|p| v.iter().any(|x| dist(*x, scale(*p, -1.0)) < 1e-6)) {
+    if order == 60 && std::env::var("PIN_NOFOLD").is_err() && v.iter().all(|p| v.iter().any(|x| dist(*x, scale(*p, -1.0)) < 1e-6)) {
         // the mirrors are the planes across the 2-fold axes; a point on none of them names a chamber
         let r0 = unit([0.31, 0.17, 0.93]);
         let ms: Vec<V3> = axes.iter().filter(|x| x.1 == 2).map(|x| if dot(x.0, r0) < 0.0 { scale(x.0, -1.0) } else { x.0 }).collect();
@@ -170,7 +178,7 @@ impl Hull {
         for (a, k) in &self.axes {
             let h = dot(c, *a);
             let r4 = 4.0 * (c2 - h * h);
-            let (s1, s2) = match *k { 2 => (1.0, 1.0), 3 => (0.75, 0.75), _ => (0.3454915028125263, 0.9045084971874737) };
+            let (s1, s2) = match *k { 2 => (1.0, 1.0), 3 => (0.75, 0.75), 4 => (0.5, 1.0), _ => (0.3454915028125263, 0.9045084971874737) };
             let d = r4 * s1;
             if d > 1e-10 && d < rs { return true; }
             let d = r4 * s2;
