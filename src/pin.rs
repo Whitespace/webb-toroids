@@ -20,6 +20,12 @@ pub struct Hull {
     pub axes: Vec<(V3, usize)>,
     /// the vertices orbit by orbit: squared distance from the centre, then the vertices
     pub orb: Vec<(f64, Vec<V3>)>,
+    /// For a hull that is also symmetric under the centre (so under the 15 mirrors): the three
+    /// walls of one chamber of the mirror group, normals pointing into it, and the face planes
+    /// whose normals lie in that chamber. For x folded into the chamber, the largest n.x over
+    /// all images of a normal n in the chamber is n.x itself, so these few planes decide
+    /// the distance of a point to the nearest face.
+    pub fold: Option<([V3; 3], Vec<(V3, f64)>)>,
 }
 
 /// The icosahedral rotation group in the frame of the hull catalogue (the same generators as
@@ -73,7 +79,37 @@ pub fn load(path: &str) -> Hull {
         }
         orb.push((dot(v[i], v[i]), o));
     }
-    Hull { v, planes, rc, rin, nface, grp, axes, orb }
+    let mut fold = None;
+    if std::env::var("PIN_NOFOLD").is_err() && v.iter().all(|p| v.iter().any(|x| dist(*x, scale(*p, -1.0)) < 1e-6)) {
+        // the mirrors are the planes across the 2-fold axes; a point on none of them names a chamber
+        let r0 = unit([0.31, 0.17, 0.93]);
+        let ms: Vec<V3> = axes.iter().filter(|x| x.1 == 2).map(|x| if dot(x.0, r0) < 0.0 { scale(x.0, -1.0) } else { x.0 }).collect();
+        assert!(ms.len() == 15 && ms.iter().all(|m| dot(*m, r0) > 1e-3));
+        // a wall: the mirror image of the point across it lies on the inner side of every other mirror
+        let walls: Vec<V3> = ms.iter().enumerate().filter(|(i, m)| { let q = sub(r0, scale(**m, 2.0 * dot(**m, r0))); ms.iter().enumerate().all(|(j, k)| j == *i || dot(*k, q) > 0.0) }).map(|x| *x.1).collect();
+        assert_eq!(walls.len(), 3);
+        let w3 = [walls[0], walls[1], walls[2]];
+        let mut reps: Vec<(V3, f64)> = Vec::new();
+        for (n, c) in &planes { let f = fold3(&w3, *n); if !reps.iter().any(|(m, k)| (k - c).abs() < 1e-6 && dist(*m, f) < 1e-6) { reps.push((f, *c)); } }
+        // the folded planes must be planes of the hull, or the hull is not symmetric under the mirrors
+        if reps.iter().all(|(f, c)| planes.iter().any(|(n, k)| (k - c).abs() < 1e-6 && dist(*n, *f) < 1e-6)) { fold = Some((w3, reps)); }
+    }
+    Hull { v, planes, rc, rin, nface, grp, axes, orb, fold }
+}
+
+/// The image of x in the chamber between the three walls (normals pointing in): reflect across a
+/// wall that has x on its outer side until there is none.
+#[inline]
+fn fold3(w: &[V3; 3], mut x: V3) -> V3 {
+    let mut k = 0;
+    let mut ok = 0;
+    // every reflection moves x towards the chamber; a chamber is at most 15 reflections away
+    for _ in 0..64 {
+        let t = dot(w[k], x);
+        if t < 0.0 { x = sub(x, scale(w[k], 2.0 * t)); ok = 0; } else { ok += 1; if ok == 3 { break; } }
+        k = if k == 2 { 0 } else { k + 1 };
+    }
+    x
 }
 
 impl Hull {
@@ -83,11 +119,15 @@ impl Hull {
     pub fn outside(&self, lib: &[Solid], s: usize, x: &Xf) -> bool {
         let c = x.t;
         let (inr, rad) = (lib[s].inr, lib[s].radius);
-        let d = norm(c);
-        if d + inr > self.rc + 1e-6 { return true; }
-        if d + rad <= self.rin + 1e-6 { return false; }
+        let d2 = dot(c, c);
+        if d2 > (self.rc + 1e-6 - inr) * (self.rc + 1e-6 - inr) && self.rc + 1e-6 - inr > 0.0 { return true; }
+        if self.rin + 1e-6 - rad > 0.0 && d2 <= (self.rin + 1e-6 - rad) * (self.rin + 1e-6 - rad) { return false; }
+        // the height of the centre over the nearest face plane
         let mut m = f64::MIN;
-        for (n, k) in &self.planes { let h = dot(*n, c) - k; if h > m { m = h; } }
+        match &self.fold {
+            Some((w, reps)) => { let f = fold3(w, c); for (n, k) in reps { let h = dot(*n, f) - k; if h > m { m = h; } } }
+            None => for (n, k) in &self.planes { let h = dot(*n, c) - k; if h > m { m = h; } },
+        }
         if m + inr > 1e-6 { return true; }
         if m + rad <= 1e-6 { return false; }
         // only the planes the circumscribed sphere crosses; their normals go into the solid's frame
@@ -123,12 +163,25 @@ impl Hull {
     /// Inscribed spheres, the rule of `validate::orbit`: true if the piece (centre `c`, inradius
     /// `il`) overlaps an image of itself or of a chain piece under a rotation other than the identity.
     pub fn orbit_overlap(&self, lib: &[Solid], c: V3, il: f64, pieces: &[(usize, Xf)]) -> bool {
-        let rs = 2.0 * il - 1e-4;
+        // The piece against its own images: a rotation by j turns of 1/k about an axis at distance
+        // rho moves the centre by 2 rho sin(pi j / k), so the 31 axes say it without the 59 products.
+        let rs = (2.0 * il - 1e-4) * (2.0 * il - 1e-4);
+        let c2 = dot(c, c);
+        for (a, k) in &self.axes {
+            let h = dot(c, *a);
+            let r4 = 4.0 * (c2 - h * h);
+            let (s1, s2) = match *k { 2 => (1.0, 1.0), 3 => (0.75, 0.75), _ => (0.3454915028125263, 0.9045084971874737) };
+            let d = r4 * s1;
+            if d > 1e-10 && d < rs { return true; }
+            let d = r4 * s2;
+            if d > 1e-10 && d < rs { return true; }
+        }
+        // against the chain pieces: only those whose distance from the centre differs by less than
+        // the two inradii can be reached by any rotation
+        let cn = c2.sqrt();
+        if !pieces.iter().any(|&(s, x)| (norm(x.t) - cn).abs() < il + lib[s].inr) { return false; }
         for g in &self.grp[1..] {
             let gc = mv(&g.r, c);
-            let d = sub(gc, c);
-            let d2 = dot(d, d);
-            if d2 > 1e-10 && d2 < rs * rs { return true; }
             for &(s, x) in pieces {
                 let r = il + lib[s].inr - 1e-4;
                 let d = sub(gc, x.t);
