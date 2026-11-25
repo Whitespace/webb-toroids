@@ -484,6 +484,10 @@ struct Ctx<'a> {
     watch: bool,
     /// the scan engine's state for this seed (scan.rs)
     eng: scan::Eng,
+    /// the list positions of the links `dfs_cls` is below, outermost first
+    ord: Vec<u32>,
+    /// with the scan engine on: the seed's results so far, each with `ord` when it came (`record`)
+    held: Vec<(Vec<u32>, Held)>,
 }
 
 /// Per-thread counters, pushed to the shared atomics now and then so the hot path never
@@ -559,6 +563,29 @@ fn record(ctx: &mut Ctx, reps: &[(usize, Xf)], gens: &[Xf], centre: V3, res: Res
         if ctx.shared.lock().unwrap().seen.insert(sig) { *ctx.reasons.entry("valid-unique").or_insert(0) += 1; }
     }
     if !(good || (r.a_viol == 0 && !r.hull_faces.is_empty() && r.q_missing <= ctx.near)) { return; }
+    let h = Held { r, good, reps: reps.to_vec(), gens: gens.to_vec(), centre, desc: ctx.desc.join(" > ") };
+    // The scan engine takes the children of a node one rotation class at a time instead of in
+    // list order. The first result to come wins a signature (which chain is written) and, under
+    // --new-hulls, a hull (which toroid is written), so a seed's results are held back and
+    // published at its end in the order `dfs` finds them.
+    if ctx.eng.on { ctx.held.push((ctx.ord.clone(), h)); } else { publish(ctx, h); }
+}
+
+/// A result that passed `record`, for the output files.
+struct Held { r: validate::Res, good: bool, reps: Vec<(usize, Xf)>, gens: Vec<Xf>, centre: V3, desc: String }
+
+/// The seed's held results, in the order of `dfs`: by the list positions of the links `dfs_cls`
+/// took on the way (a node's own results before its children's), then in the order they came,
+/// which below the last `dfs_cls` is that of `dfs`.
+fn publish_held(ctx: &mut Ctx) {
+    let mut held = std::mem::take(&mut ctx.held);
+    held.sort_by(|a, b| a.0.cmp(&b.0));
+    for (_, h) in held { publish(ctx, h); }
+}
+
+/// Dedupe, the hull rule, then the output files.
+fn publish(ctx: &mut Ctx, h: Held) {
+    let Held { r, good, reps, gens, centre, desc } = h;
     let mut sh = ctx.shared.lock().unwrap();
     let names: Vec<String> = r.counts.iter().map(|(s, c)| format!("{}x{}", c, ctx.lib[*s].name)).collect();
     let (mut m1, mut m3) = (0.0, 0.0);
@@ -577,7 +604,7 @@ fn record(ctx: &mut Ctx, reps: &[(usize, Xf)], gens: &[Xf], centre: V3, res: Res
     writeln!(sh.tsv, "{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{:.4}\t{:.4}\t{:.4}\t{}\t{}\t{}\t{}\t{}\t{}",
         id, if good { "RAQT" } else { "-" }, r.gorder, r.genus, r.npieces, r.a_viol, r.q_missing, r.q_edges,
         if r.hull_regular { "regular" } else { "irregular" }, r.rin, r.rcirc, if r.rin < 1e9 { r.rin / r.rcirc } else { 0.0 },
-        hf.join(","), r.nv, r.ne, r.nf, names.join("+"), ctx.desc.join(" > ")).unwrap();
+        hf.join(","), r.nv, r.ne, r.nf, names.join("+"), desc).unwrap();
     let rj: Vec<String> = reps.iter().map(|(s, x)| format!("{{\"solid\":\"{}\",\"xf\":{}}}", ctx.lib[*s].name, xf_json(x))).collect();
     let gj: Vec<String> = gens.iter().map(xf_json).collect();
     writeln!(sh.jsonl, "{{\"id\":{},\"good\":{},\"group\":{},\"genus\":{},\"centre\":[{:.15e},{:.15e},{:.15e}],\"reps\":[{}],\"gens\":[{}]}}",
@@ -1165,12 +1192,14 @@ fn dfs_cls(ctx: &mut Ctx, w: &Xf, n: usize, depth: usize, any_left: usize, piece
             pieces.push((l.solid, xl));
             ctx.desc.push(format!("{}[f{} k{} > f{}]", ctx.lib[l.solid].name, l.g, l.k, l.h));
             let left = if l.through { any_left } else { any_left - 1 };
+            ctx.ord.push(li as u32);
             // A child the suffix join takes over, or one at the last level, where `dfs` would
             // test it and join once over all links: both are a `visit`.
             if (ctx.suffix && left == 1) || (r == 1 && left >= 1) {
                 if mi == scan::NONE { mi = ctx.eng.root(); }
                 visit(ctx, &w.mul(&l.exit), l.hn, r, pieces, mi);
             } else { dfs(ctx, &w.mul(&l.exit), l.hn, depth + 1, left, pieces); }
+            ctx.ord.pop();
             ctx.desc.pop();
             pieces.pop();
         }
@@ -1384,7 +1413,7 @@ fn main() {
                 let mut ctx = Ctx { lib: &lib, ai, screen: (near == 0 || frames) && !partials, partials, tab: &tab, a: si, u: s.axes[ai].0, maxdepth: depth, ordered: seeds_only.is_none(), minorder, near, shared: &shared, outdir: &outdir, tests: 0, hits: 0,
                     desc: vec![format!("{}[ax{} f{}]", s.name, s.axes[ai].1, f)], reasons: Default::default(), scratch: Default::default(),
                     pdiv: divisors(s.axes[ai].1).into_iter().filter(|x| *x >= 3).collect(), inside, st: Default::default(),
-                    axrot: Vec::new(), maxrad, pruned: 0, join: use_join, sbin: Box::new([false; 65536]), ssym: Box::new([false; 65536]), sdil: Vec::new(), share: use_share, check: std::env::var("SHARE_CHECK").is_ok(), gc: Default::default(), gce: Vec::new(), gcg: Vec::new(), gcent: Vec::new(), gcstab: Vec::new(), gc_np: 1, ex: [0.0; 3], ey: [0.0; 3], pre_ov: 0, pre_q: 0, pend: Vec::new(), bins: Vec::new(), scos: Vec::new(), sqm: Vec::new(), srex: Vec::new(), seed_ov: 0, cand: Vec::new(), suffix: use_suffix, pool: Vec::new(), watch: std::env::var("WATCH").is_ok(), eng: scan::Eng::new(use_eng) };
+                    axrot: Vec::new(), maxrad, pruned: 0, join: use_join, sbin: Box::new([false; 65536]), ssym: Box::new([false; 65536]), sdil: Vec::new(), share: use_share, check: std::env::var("SHARE_CHECK").is_ok(), gc: Default::default(), gce: Vec::new(), gcg: Vec::new(), gcent: Vec::new(), gcstab: Vec::new(), gc_np: 1, ex: [0.0; 3], ey: [0.0; 3], pre_ov: 0, pre_q: 0, pend: Vec::new(), bins: Vec::new(), scos: Vec::new(), sqm: Vec::new(), srex: Vec::new(), seed_ov: 0, cand: Vec::new(), suffix: use_suffix, pool: Vec::new(), watch: std::env::var("WATCH").is_ok(), eng: scan::Eng::new(use_eng), ord: Vec::new(), held: Vec::new() };
                 for x in &tab.pq {
                     if !ctx.pdiv.contains(&x.0) || x.3.len() < minorder { continue; }
                     let b = ((x.2 + 1.0) * 4096.0) as usize;
@@ -1414,6 +1443,7 @@ fn main() {
                 if ctx.srex.iter().all(|r| r - 2e-6 > maxrad) { ctx.reasons.insert("seed-dead", 1); }
                 else if ctx.suffix && any == 1 { let mi = ctx.eng.root(); visit(&mut ctx, &w, s.faces[f].len(), depth, &mut pieces, mi); }
                 else { dfs(&mut ctx, &w, s.faces[f].len(), 0, any, &mut pieces); }
+                publish_held(&mut ctx);
                 ctx.st.flush();
                 ctx.eng.flush();
                 if ctx.seed_ov > 0 { *ctx.reasons.entry("seed-overlap").or_insert(0) += ctx.seed_ov; }

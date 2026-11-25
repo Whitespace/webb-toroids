@@ -207,6 +207,8 @@ const ROWS: usize = 30;
 const ROWB: usize = 31;
 const NST: usize = 32;
 static G_ST: [AtomicU64; NST] = [const { AtomicU64::new(0) }; NST];
+/// seeds the engine could not serve (`Eng::seed`)
+static G_OFF: AtomicU64 = AtomicU64::new(0);
 
 /// The engine's state for one seed on one thread.
 pub struct Eng {
@@ -248,7 +250,15 @@ impl Eng {
         if !self.on { return; }
         // the angle index must fit the masks, a direction 16 bits, and a (polygon, angle, line)
         // the 32 bits of a record (`node`); no job comes near any of these limits (17 angles at most)
-        if scos.len() > 32 || tab.ud.len() > 16 || tab.ud.iter().any(|ud| ud.n >= 1 << 16 || scos.len() * ud.lp.len() >= 1 << 28) { self.on = false; return; }
+        if scos.len() > 32 || tab.ud.len() > 16 || tab.ud.iter().any(|ud| ud.n >= 1 << 16 || scos.len() * ud.lp.len() >= 1 << 28) {
+            // correct but slow, so say so (once; `report` gives the number of seeds)
+            if G_OFF.fetch_add(1, Ordering::Relaxed) == 0 {
+                crate::say(format!("scan engine: off for a seed of solid {} ({} allowed angles, polygon sizes up to {}, directions up to {}): beyond its packing limits, so this seed and any like it run the old scan (same results, slower)",
+                    seed, scos.len(), tab.ud.len() - 1, tab.ud.iter().map(|ud| ud.n).max().unwrap_or(0)));
+            }
+            self.on = false;
+            return;
+        }
         self.sabs.clear();
         for c in scos { let a = c.abs() as f32; if !self.sabs.contains(&a) { self.sabs.push(a); } }
         self.bits.clear();
@@ -325,6 +335,7 @@ pub fn report() -> Vec<String> {
     let g = |k: usize| G_ST[k].load(Ordering::Relaxed);
     let s = |k: usize| g(k) as f64 / 1e9;
     let mut out = Vec::new();
+    if G_OFF.load(Ordering::Relaxed) > 0 { out.push(format!("scan engine: off for {} seeds (packing limits), which ran the old scan", G_OFF.load(Ordering::Relaxed))); }
     if std::env::var("SCANSTAT").is_ok() && g(NODES) > 0 {
         out.push(format!("scan: classes {} memos {} node scans {}", g(TREES), g(MEMOS), g(NODES)));
         out.push(format!("scan: direction pass {:.2}s (cells {:.2}s): cells {} opened {} directions tested {} near an allowed angle {}", s(NS_DIR), s(NS_CELL), g(CELLS), g(OPENED), g(POINTS), g(NEAR)));

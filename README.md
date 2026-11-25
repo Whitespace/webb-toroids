@@ -220,8 +220,16 @@ outside which the pair has no match. What is left per node is one pass over thos
 for the few pairs in range, the rows of the class against the axis lines of the direction. The
 candidates are those of the node-by-node scan (same tests, same tolerances), in the same order,
 so everything after the scan is unchanged; within one parent the children are visited class by
-class instead of in list order, which changes nothing at any one chain node. `--old-scan` runs
-the scans node by node for comparison.
+class instead of in list order, which changes nothing at any one chain node. It does change the
+order in which results come, and the first to come is the one written for a signature (its
+chain) and, under `--new-hulls`, for a hull (which toroid). So with the engine on, a seed's
+results are held in memory and written when the seed is finished, in the order the node-by-node
+search finds them: ids, chains and the toroid kept for each hull are those of `--old-scan` (with
+several threads the order of seeds varies from run to run, as it always did). A seed's results
+reach the output files only at its end. `--old-scan` runs the scans node by node for comparison.
+A seed beyond the engine's packing limits (more than 32 allowed angles, polygons over 15 sides,
+65,536 or more directions or 2^28 (angle, axis line) pairs per polygon; no job of the 127 solids comes near them) runs the old scan; the
+run log says so once, and the end of the run gives the number of such seeds.
 
 A seed's nearest copy sits on the neighbouring axis of the same order, so below a closed-form
 distance from the centre their inscribed spheres overlap whatever the chain does. Those centres
