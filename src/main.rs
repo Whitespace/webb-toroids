@@ -942,7 +942,8 @@ fn entry_pin(ctx: &mut Ctx, pin: &Pin, w: &Xf, n: usize, i: usize, any_left: usi
     let xb = w.mul(&e.xp);
     let db = norm(xb.t);
     if db < 1e-6 || db > ctx.maxrad { return; }
-    let recipe = |p: usize, q: usize, c: f64| tab.pq.iter().position(|x| x.0 == p && x.1 == q && (x.2 - c).abs() < 1e-7 && x.3.len() >= 60);
+    let gord = pin.hull.grp.len();
+    let recipe = |p: usize, q: usize, c: f64| tab.pq.iter().position(|x| x.0 == p && x.1 == q && (x.2 - c).abs() < 1e-7 && x.3.len() >= gord);
     let ldesc = |st: &[(usize, usize, usize, usize)], es: usize, ef: usize, ek: usize, eo: usize| -> Vec<String> {
         let mut d: Vec<String> = st.iter().map(|&(ls, lg, lk, lh)| format!("{}[f{} k{} > f{}]", ctx.lib[ls].name, lg, lk, lh)).collect();
         d.push(format!("{}[f{} k{} ax{}]", ctx.lib[es].name, ef, ek, eo));
@@ -1112,6 +1113,7 @@ fn main() {
     let mut maxpairs = 2_000_000usize;
     let mut hull_file: Option<String> = None;
     let (mut pin_ordered, mut pin_loose, mut pin_cover, mut pin_poses) = (false, false, false, false);
+    let mut pin_group = 60usize;
     let mut i = 1;
     while i < args.len() {
         match args[i].as_str() {
@@ -1153,6 +1155,7 @@ fn main() {
             "--pin-loose" => { pin_loose = true; }
             "--pin-cover" => { pin_cover = true; }
             "--pin-poses" => { pin_poses = true; }
+            "--pin-group" => { pin_group = args[i + 1].parse().unwrap(); assert!(pin_group == 60 || pin_group == 24, "--pin-group: 60 or 24"); i += 1; }
             "--links" => { links_only = Some(args[i + 1].split(',').map(|s| s.to_string()).collect()); i += 1; }
             "--only" => { only = Some(args[i + 1].split(',').map(|s| s.to_string()).collect()); i += 1; }
             "--seeds" => { seeds_only = Some(args[i + 1].split(',').map(|s| s.to_string()).collect()); i += 1; }
@@ -1177,7 +1180,7 @@ fn main() {
     }).collect();
     let tab = build_tables(&lib, &active, &linkok, struts);
     let pin: Option<Pin> = hull_file.as_ref().map(|f| {
-        let hull = pin::load(f);
+        let hull = pin::load(f, pin_group);
         let lines = tab.ud.iter().map(|u| { let mut v = Vec::new(); for d in 0..u.n { for l in u.lstart[d] as usize..u.lstart[d + 1] as usize { v.push([u.lp[l][0], u.lp[l][1], u.lp[l][2], u.w[0][d], u.w[1][d], u.w[2][d]]); } } v }).collect();
         let lines: Vec<Vec<[f64; 6]>> = lines;
         let mut keys = Vec::new();
@@ -1196,7 +1199,8 @@ fn main() {
             dmax2.push((m + 1e-4) * (m + 1e-4));
         }
         let phi = (1.0 + 5f64.sqrt()) / 2.0;
-        let gens = [Xf::about([0.0; 3], unit([0.0, 1.0, phi]), 0.4 * std::f64::consts::PI), Xf::about([0.0; 3], unit([1.0, 1.0, 1.0]), 2.0 * std::f64::consts::PI / 3.0)];
+        let gens = if pin_group == 24 { [Xf::about([0.0; 3], [0.0, 0.0, 1.0], 0.5 * std::f64::consts::PI), Xf::about([0.0; 3], [1.0, 0.0, 0.0], 0.5 * std::f64::consts::PI)] }
+            else { [Xf::about([0.0; 3], unit([0.0, 1.0, phi]), 0.4 * std::f64::consts::PI), Xf::about([0.0; 3], unit([1.0, 1.0, 1.0]), 2.0 * std::f64::consts::PI / 3.0)] };
         // PIN_SKIP: switch single tests off, to see what each one costs or loses (1 hull, 2 orbit, 4 exit-face reduction)
         Pin { hull, lines, keys, dmax2, ordered: pin_ordered, loose: pin_loose, cover: pin_cover, gens, skip: std::env::var("PIN_SKIP").ok().and_then(|x| x.parse().ok()).unwrap_or(0), struts }
     });
@@ -1228,7 +1232,7 @@ fn main() {
         + &links_only.as_ref().map_or(String::new(), |l| format!(" links={}", l.join(",")))
         + &(if maxfaces < usize::MAX { format!(" max-faces={}", maxfaces) } else { String::new() })
         + &(if maxpieces < usize::MAX { format!(" max-pieces={}", maxpieces) } else { String::new() })
-        + &hull_file.as_ref().map_or(String::new(), |f| format!(" hull={}{}{}{}", f, if pin_ordered { " pin-ordered" } else { "" }, if pin_loose { " pin-loose" } else { "" }, if pin_cover { " pin-cover" } else { "" }));
+        + &hull_file.as_ref().map_or(String::new(), |f| format!(" hull={}{}{}{}{}", f, if pin_ordered { " pin-ordered" } else { "" }, if pin_loose { " pin-loose" } else { "" }, if pin_cover { " pin-cover" } else { "" }, if pin_group != 60 { " pin-group=24" } else { "" }));
     let ckpath = format!("{}/checkpoint.txt", outdir);
     let mut done = vec![false; seeds.len()];
     let mut seen: HashSet<String> = HashSet::new();
@@ -1337,7 +1341,8 @@ fn main() {
                     // seed's own symmetries about its axis make of `f` (the open search covers them
                     // through the free roll), up to the rotations of the group that keep the placed seed.
                     let ord = s.axes[ai].1;
-                    let p = if ord % 5 == 0 { 5 } else if ord % 3 == 0 { 3 } else { 0 };
+                    // the order of the group axis the seed's axis can lie on
+                    let p = if pin.hull.grp.len() == 24 { if ord % 4 == 0 { 4 } else if ord % 3 == 0 { 3 } else { 0 } } else if ord % 5 == 0 { 5 } else if ord % 3 == 0 { 3 } else { 0 };
                     let stab: Vec<usize> = (0..s.syms.len()).filter(|&k| dot(mv(&s.syms[k], u), u).abs() > 1.0 - 1e-9).collect();
                     let mut forbit: Vec<usize> = stab.iter().map(|&k| s.fperm[k][f]).collect();
                     forbit.sort();
