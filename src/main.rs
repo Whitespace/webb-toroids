@@ -2,6 +2,7 @@ mod canon;
 mod combine;
 mod decorate;
 mod geom;
+mod scan;
 mod simd;
 mod solids;
 mod validate;
@@ -62,17 +63,24 @@ struct RotClass { r: M3, hn: usize, links: Vec<u32>, t: Vec<V3> }
 struct Points { w: [Vec<f64>; 3], n: usize, start: Vec<u32>, mem: Vec<(u32, u32)>, grid: Option<Grid> }
 /// The directions of a large `Points` table are stored cell by cell of a cube-map grid: cell i
 /// holds points `start[i]..start[i+1]`, all within chord `DIL[lvl] / 4096` of its centre `c`.
-/// `p` is a compact single-precision copy of the directions, read cell by cell.
-struct Grid { c: [Vec<f64>; 3], n: usize, start: Vec<u32>, lvl: usize, p: Vec<[f32; 3]> }
+/// `p` is a compact single-precision copy of the directions, read cell by cell: blocks of
+/// `simd::W` directions, each block its x, y and z columns (`scan::blocks`).
+/// The cells are listed block by block of 4 x 4 grid cells (`cube_cell`): block b is cells
+/// `cb[b]..cb[b + 1]`, for a pass that looks at blocks first (scan.rs).
+struct Grid { c: [Vec<f64>; 3], n: usize, start: Vec<u32>, lvl: usize, p: Vec<[[f32; simd::W]; 3]>, cb: Vec<u32> }
 /// How far, in angle bins, the allowed bins are widened for a grid; one bitmap per entry.
 const DIL: [usize; 7] = [16, 32, 64, 128, 256, 512, 1024];
 
+/// The cell of direction x in a cube-map grid of n x n cells per face. The number is a block
+/// of 4 x 4 cells times 16 plus the place in the block, so that sorting by it keeps the cells of
+/// a block together.
 fn cube_cell(x: V3, n: usize) -> usize {
     let a = [x[0].abs(), x[1].abs(), x[2].abs()];
     let m = if a[0] >= a[1] && a[0] >= a[2] { 0 } else if a[1] >= a[2] { 1 } else { 2 };
     let f = 2 * m + (x[m] < 0.0) as usize;
     let q = |v: f64| (((v / a[m] + 1.0) * 0.5 * n as f64) as usize).min(n - 1);
-    (f * n + q(x[(m + 1) % 3])) * n + q(x[(m + 2) % 3])
+    let (q1, q2, nb) = (q(x[(m + 1) % 3]), q(x[(m + 2) % 3]), (n + 3) / 4);
+    ((f * nb + q1 / 4) * nb + q2 / 4) * 16 + q1 % 4 * 4 + q2 % 4
 }
 
 /// Compound links for the suffix join, one level per number j >= 1 of through links. Row i of
@@ -82,15 +90,16 @@ fn cube_cell(x: V3, n: usize) -> usize {
 /// the composite exit transforms X.exit * T1.exit * .. * Tj.exit, with the row number where a
 /// single-link class has a link number. So one join answers "X, then j through links, then an
 /// end piece" for every X at once.
-struct Compound { rows: Vec<Vec<u32>>, rc: Vec<Vec<RotClass>>, pt: Vec<Points> }
+/// `fl[n]` is the flat copy the scan engine reads (empty with --old-scan).
+struct Compound { rows: Vec<Vec<u32>>, rc: Vec<Vec<RotClass>>, pt: Vec<Points>, fl: Vec<scan::Flat> }
 impl Compound {
     /// bytes the level's tables hold
     fn bytes(&self) -> usize {
         let rows: usize = self.rows.iter().map(|v| v.capacity() * 4).sum();
         let rc: usize = self.rc.iter().flatten().map(|c| 128 + c.links.capacity() * 4 + c.t.capacity() * 24).sum();
         let pt: usize = self.pt.iter().map(|p| p.w.iter().map(|v| v.capacity() * 8).sum::<usize>() + p.start.capacity() * 4 + p.mem.capacity() * 8
-            + p.grid.as_ref().map_or(0, |g| g.c.iter().map(|v| v.capacity() * 8).sum::<usize>() + g.start.capacity() * 4 + g.p.capacity() * 12)).sum();
-        rows + rc + pt
+            + p.grid.as_ref().map_or(0, |g| g.c.iter().map(|v| v.capacity() * 8).sum::<usize>() + (g.start.capacity() + g.cb.capacity()) * 4 + g.p.capacity() * 12 * simd::W)).sum();
+        rows + rc + pt + self.fl.iter().map(|f| f.bytes()).sum::<usize>()
     }
 }
 /// Bytes charged against --table-mem while `points` builds one table, per merged direction and
@@ -143,10 +152,14 @@ fn compound(list: &[Link], thru: &[Vec<Link>], ud: &[UDirs], prev: &[u32], j: us
 struct Tables { pt: [Vec<Points>; 2], pqk: Vec<(V3, usize)>, ud: Vec<UDirs>, rc: [Vec<Vec<RotClass>>; 2], axw: Vec<[Vec<f64>; 3]>, sc: [(f64, f64); 6], ax: Vec<Vec<AxEntry>>, links: Vec<Vec<Link>>, thru: Vec<Vec<Link>>, cosset: Vec<f64>, pq: Vec<(usize, usize, f64, Vec<(usize, usize)>)>, cosbin: Vec<bool>,
     /// `at[j - 1]`: the compound tables with j through links; `atlog`: what was built, for the log;
     /// `thix[n][i]`: where `thru[n][i]` sits in `links[n]`
-    at: Vec<Compound>, atlog: Vec<String>, thix: Vec<Vec<u32>> }
+    at: Vec<Compound>, atlog: Vec<String>, thix: Vec<Vec<u32>>,
+    /// for the scan engine: `fl[1][n]` the flat copy of `rc[1][n]` and `pt[1][n]` (`fl[0]` stays
+    /// empty: the through-only tables are never scanned by it); `lxw[n][l]` = lp x w of line l of `ud[n]`
+    fl: [Vec<scan::Flat>; 2], lxw: Vec<Vec<V3>> }
 
 /// `atlev`: how many levels of compound tables the job can use; `atmem`: the bytes they may take.
-fn build_tables(lib: &[Solid], active: &[bool], linkok: &[bool], struts: bool, atlev: usize, atmem: usize) -> Tables {
+/// `eng`: also build what the scan engine reads.
+fn build_tables(lib: &[Solid], active: &[bool], linkok: &[bool], struts: bool, atlev: usize, atmem: usize, eng: bool) -> Tables {
     let mut ax: Vec<Vec<AxEntry>> = (0..11).map(|_| Vec::new()).collect();
     let mut links: Vec<Vec<Link>> = (0..11).map(|_| Vec::new()).collect();
     for (si, s) in lib.iter().enumerate() {
@@ -284,10 +297,12 @@ fn build_tables(lib: &[Solid], active: &[bool], linkok: &[bool], struts: bool, a
             for p in pairs.iter_mut() { p.0 = newidx[p.0 as usize]; }
             let sorted: Vec<V3> = order.iter().map(|&o| dirs[o as usize]).collect();
             let (mut cs, mut st): (Vec<V3>, Vec<u32>) = (Vec::new(), vec![0]);
+            let mut cb: Vec<u32> = Vec::new();
             let mut chord: f64 = 0.0;
             let mut a = 0;
             while a < sorted.len() {
                 let id = cell[order[a] as usize];
+                if a == 0 || id / 16 != cell[order[a - 1] as usize] / 16 { cb.push(cs.len() as u32); }
                 let mut b = a;
                 let mut sum = [0.0; 3];
                 while b < sorted.len() && cell[order[b] as usize] == id { sum = add(sum, sorted[b]); b += 1; }
@@ -297,13 +312,14 @@ fn build_tables(lib: &[Solid], active: &[bool], linkok: &[bool], struts: bool, a
                 st.push(b as u32);
                 a = b;
             }
+            cb.push(cs.len() as u32);
             dirs = sorted;
             // |u.x - u.c| <= |x - c| for a unit u; two bins of slack for rounding
             let need = (chord * 4096.0).ceil() as usize + 2;
             if let Some(lvl) = DIL.iter().position(|d| *d >= need) {
                 let m = (cs.len() + simd::W - 1) / simd::W * simd::W;
                 let col = |i: usize| -> Vec<f64> { (0..m).map(|k| if k < cs.len() { cs[k][i] } else { 0.0 }).collect() };
-                grid = Some(Grid { c: [col(0), col(1), col(2)], n: cs.len(), start: st, lvl, p: dirs.iter().map(|x| [x[0] as f32, x[1] as f32, x[2] as f32]).collect() });
+                grid = Some(Grid { c: [col(0), col(1), col(2)], n: cs.len(), start: st, lvl, p: scan::blocks(dirs.len(), |k| dirs[k]), cb });
             }
         }
         pairs.sort_unstable();
@@ -323,7 +339,7 @@ fn build_tables(lib: &[Solid], active: &[bool], linkok: &[bool], struts: bool, a
     let mut used = 0usize;
     for j in 1..=atlev.min(MAXLV - 1) {
         let t0 = std::time::Instant::now();
-        let mut lvl = Compound { rows: Vec::new(), rc: Vec::new(), pt: Vec::new() };
+        let mut lvl = Compound { rows: Vec::new(), rc: Vec::new(), pt: Vec::new(), fl: Vec::new() };
         for n in 0..links.len() {
             let first: Vec<u32>;
             let prev: &[u32] = if j == 1 { first = (0..links[n].len() as u32).filter(|&i| !links[n][i as usize].through).collect(); &first } else { &at[j - 2].rows[n] };
@@ -349,6 +365,7 @@ fn build_tables(lib: &[Solid], active: &[bool], linkok: &[bool], struts: bool, a
             atlog.push(format!("join: suffix level {} and up not built: over --table-mem {:.2} GB ({:.2} GB in use by lower levels); nodes that need them loop over the links instead", j, atmem as f64 / 1e9, at.iter().map(|c| c.bytes()).sum::<usize>() as f64 / 1e9));
             break;
         }
+        if eng { lvl.fl = lvl.rc.iter().zip(&lvl.pt).map(|(c, p)| scan::Flat::new(c, p)).collect(); }
         atlog.push(format!("join: suffix level {} rows {:?} rotation classes {:?} merged directions {:?} {:.2} GB built in {:.1}s", j, lvl.rows.iter().map(|v| v.len() / (j + 1)).collect::<Vec<_>>(),
             lvl.rc.iter().map(|v| v.len()).collect::<Vec<_>>(), lvl.pt.iter().map(|v| v.n).collect::<Vec<_>>(), lvl.bytes() as f64 / 1e9, t0.elapsed().as_secs_f64()));
         at.push(lvl);
@@ -374,7 +391,9 @@ fn build_tables(lib: &[Solid], active: &[bool], linkok: &[bool], struts: bool, a
         (sel[0], m)
     }).collect();
     let thix: Vec<Vec<u32>> = links.iter().map(|v| (0..v.len() as u32).filter(|&i| v[i as usize].through).collect()).collect();
-    Tables { pt, pqk, ud, rc, axw, sc, ax, links, thru, cosset, pq, cosbin, at, atlog, thix }
+    let fl = [Vec::new(), if eng { rc[1].iter().zip(&pt[1]).map(|(c, p)| scan::Flat::new(c, p)).collect() } else { Vec::new() }];
+    let lxw: Vec<Vec<V3>> = ud.iter().map(|u| (0..u.n).flat_map(|d| (u.lstart[d] as usize..u.lstart[d + 1] as usize).map(move |l| cross(u.lp[l], [u.w[0][d], u.w[1][d], u.w[2][d]]))).collect()).collect();
+    Tables { pt, pqk, ud, rc, axw, sc, ax, links, thru, cosset, pq, cosbin, at, atlog, thix, fl, lxw }
 }
 
 struct Shared {
@@ -464,6 +483,12 @@ struct Ctx<'a> {
     /// candidate buffers of `visit`, one set per nesting level, kept for reuse
     pool: Vec<Vec<Vec<(u32, u32)>>>,
     watch: bool,
+    /// the scan engine's state for this seed (scan.rs)
+    eng: scan::Eng,
+    /// the list positions of the links `dfs_cls` is below, outermost first
+    ord: Vec<u32>,
+    /// with the scan engine on: the seed's results so far, each with `ord` when it came (`record`)
+    held: Vec<(Vec<u32>, Held)>,
 }
 
 /// Per-thread counters, pushed to the shared atomics now and then so the hot path never
@@ -539,6 +564,29 @@ fn record(ctx: &mut Ctx, reps: &[(usize, Xf)], gens: &[Xf], centre: V3, res: Res
         if ctx.shared.lock().unwrap().seen.insert(sig) { *ctx.reasons.entry("valid-unique").or_insert(0) += 1; }
     }
     if !(good || (r.a_viol == 0 && !r.hull_faces.is_empty() && r.q_missing <= ctx.near)) { return; }
+    let h = Held { r, good, reps: reps.to_vec(), gens: gens.to_vec(), centre, desc: ctx.desc.join(" > ") };
+    // The scan engine takes the children of a node one rotation class at a time instead of in
+    // list order. The first result to come wins a signature (which chain is written) and, under
+    // --new-hulls, a hull (which toroid is written), so a seed's results are held back and
+    // published at its end in the order `dfs` finds them.
+    if ctx.eng.on { ctx.held.push((ctx.ord.clone(), h)); } else { publish(ctx, h); }
+}
+
+/// A result that passed `record`, for the output files.
+struct Held { r: validate::Res, good: bool, reps: Vec<(usize, Xf)>, gens: Vec<Xf>, centre: V3, desc: String }
+
+/// The seed's held results, in the order of `dfs`: by the list positions of the links `dfs_cls`
+/// took on the way (a node's own results before its children's), then in the order they came,
+/// which below the last `dfs_cls` is that of `dfs`.
+fn publish_held(ctx: &mut Ctx) {
+    let mut held = std::mem::take(&mut ctx.held);
+    held.sort_by(|a, b| a.0.cmp(&b.0));
+    for (_, h) in held { publish(ctx, h); }
+}
+
+/// Dedupe, the hull rule, then the output files.
+fn publish(ctx: &mut Ctx, h: Held) {
+    let Held { r, good, reps, gens, centre, desc } = h;
     let mut sh = ctx.shared.lock().unwrap();
     let names: Vec<String> = r.counts.iter().map(|(s, c)| format!("{}x{}", c, ctx.lib[*s].name)).collect();
     let (mut m1, mut m3) = (0.0, 0.0);
@@ -557,7 +605,7 @@ fn record(ctx: &mut Ctx, reps: &[(usize, Xf)], gens: &[Xf], centre: V3, res: Res
     writeln!(sh.tsv, "{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{:.4}\t{:.4}\t{:.4}\t{}\t{}\t{}\t{}\t{}\t{}",
         id, if good { "RAQT" } else { "-" }, r.gorder, r.genus, r.npieces, r.a_viol, r.q_missing, r.q_edges,
         if r.hull_regular { "regular" } else { "irregular" }, r.rin, r.rcirc, if r.rin < 1e9 { r.rin / r.rcirc } else { 0.0 },
-        hf.join(","), r.nv, r.ne, r.nf, names.join("+"), ctx.desc.join(" > ")).unwrap();
+        hf.join(","), r.nv, r.ne, r.nf, names.join("+"), desc).unwrap();
     let rj: Vec<String> = reps.iter().map(|(s, x)| format!("{{\"solid\":\"{}\",\"xf\":{}}}", ctx.lib[*s].name, xf_json(x))).collect();
     let gj: Vec<String> = gens.iter().map(xf_json).collect();
     writeln!(sh.jsonl, "{{\"id\":{},\"good\":{},\"group\":{},\"genus\":{},\"centre\":[{:.15e},{:.15e},{:.15e}],\"reps\":[{}],\"gens\":[{}]}}",
@@ -910,7 +958,8 @@ fn scan(ctx: &mut Ctx, w: &Xf, n: usize, kind: usize, out: &mut Vec<(u32, u32)>)
             for ce in ci * simd::W..((ci + 1) * simd::W).min(g.n) {
                 if !sd[bins[ce] as usize & 0xffff] { continue; }
                 for pi in g.start[ce] as usize..g.start[ce + 1] as usize {
-                    let q = g.p[pi];
+                    let (qb, qi) = (&g.p[pi / simd::W], pi % simd::W);
+                    let q = [qb[0][qi], qb[1][qi], qb[2][qi]];
                     let c = uf[0] * q[0] + uf[1] * q[1] + uf[2] * q[2];
                     let b = ((c + 1.0) * 4096.0) as i32;
                     // the bins are coarse; single precision is already enough to drop nearly all
@@ -944,10 +993,11 @@ fn scan(ctx: &mut Ctx, w: &Xf, n: usize, kind: usize, out: &mut Vec<(u32, u32)>)
     ctx.srex = srex;
 }
 
-/// One more link, then the end piece: the scan, then the exact tests on what it found.
-fn join(ctx: &mut Ctx, w: &Xf, n: usize, kind: usize, pieces: &mut Vec<(usize, Xf)>) {
+/// One more link, then the end piece: the scan, then the exact tests on what it found. `mi` is
+/// the scan engine's memo node for this chain node, or `scan::NONE` for the scan above.
+fn join(ctx: &mut Ctx, w: &Xf, n: usize, kind: usize, pieces: &mut Vec<(usize, Xf)>, mi: usize) {
     let mut cand = std::mem::take(&mut ctx.cand);
-    scan(ctx, w, n, kind, &mut cand);
+    if mi == scan::NONE { scan(ctx, w, n, kind, &mut cand); } else { scan::mscan(ctx, mi, kind, w, n, &mut cand); }
     let t0 = ctx.watch.then(std::time::Instant::now);
     join_apply(ctx, w, if kind == 0 { &ctx.tab.thru[n] } else { &ctx.tab.links[n] }, &cand, pieces);
     if let Some(t) = t0 { ctx.st.apply_ns += t.elapsed().as_nanos() as u64; }
@@ -966,20 +1016,31 @@ fn join(ctx: &mut Ctx, w: &Xf, n: usize, kind: usize, pieces: &mut Vec<(usize, X
 /// would have met there. Nothing recorded and no count of what happens to a hit depends on
 /// which of the two ran. Only the counts of pruned links and of seed overlaps differ: links
 /// without candidates are never looked at, and a scan drops some seed overlaps unseen.
-fn visit(ctx: &mut Ctx, w: &Xf, n: usize, r: usize, pieces: &mut Vec<(usize, Xf)>) {
+///
+/// `mi` is the scan engine's memo node for this chain node (`scan::NONE`: the scans of `scan`).
+/// Nodes with the same rotation share one, and their children through the same through link
+/// share a child of it.
+fn visit(ctx: &mut Ctx, w: &Xf, n: usize, r: usize, pieces: &mut Vec<(usize, Xf)>, mi: usize) {
     test(ctx, w, n, pieces);
     if r == 0 { return; }
-    if r == 1 { join(ctx, w, n, 1, pieces); return; }
+    if r == 1 { join(ctx, w, n, 1, pieces, mi); return; }
     let tab = ctx.tab;
     if r - 1 > tab.at.len() {
         // A compound level this node needs was not built (--table-mem): the loop of `dfs`. Below
         // a through link the one arbitrary link is still to come; below any other, none.
+        let mut nt = 0;
         for l in &tab.links[n] {
+            let ti = nt;
+            nt += l.through as usize;
             let xl = w.mul(&l.xp);
             if prune(ctx, l.solid, xl.t, pieces) { ctx.pruned += 1; continue; }
             pieces.push((l.solid, xl));
             ctx.desc.push(format!("{}[f{} k{} > f{}]", ctx.lib[l.solid].name, l.g, l.k, l.h));
-            if l.through { visit(ctx, &w.mul(&l.exit), l.hn, r - 1, pieces); } else { dfs(ctx, &w.mul(&l.exit), l.hn, ctx.maxdepth + 1 - r, 0, pieces); }
+            if l.through {
+                let (km, own) = ctx.eng.kid(mi, ti, tab.thru[n].len());
+                visit(ctx, &w.mul(&l.exit), l.hn, r - 1, pieces, km);
+                if own { ctx.eng.release(km); }
+            } else { dfs(ctx, &w.mul(&l.exit), l.hn, ctx.maxdepth + 1 - r, 0, pieces); }
             ctx.desc.pop();
             pieces.pop();
         }
@@ -989,7 +1050,7 @@ fn visit(ctx: &mut Ctx, w: &Xf, n: usize, r: usize, pieces: &mut Vec<(usize, Xf)
     // are in the order of (X, T1, .., Tj), so the pairs of one X are together on every level
     let mut cs = ctx.pool.pop().unwrap_or_default();
     if cs.len() < r { cs.resize_with(r, Vec::new); }
-    for j in 0..r { scan(ctx, w, n, 1 + j, &mut cs[j]); }
+    for j in 0..r { if mi == scan::NONE { scan(ctx, w, n, 1 + j, &mut cs[j]); } else { scan::mscan(ctx, mi, 1 + j, w, n, &mut cs[j]); } }
     // the all-links table also holds the through links; an end piece straight on one of those is
     // found by `test` when that child is visited
     cs[0].retain(|c| !tab.links[n][c.0 as usize].through);
@@ -1010,7 +1071,9 @@ fn visit(ctx: &mut Ctx, w: &Xf, n: usize, r: usize, pieces: &mut Vec<(usize, Xf)
             pieces.push((l.solid, xl));
             ctx.desc.push(format!("{}[f{} k{} > f{}]", ctx.lib[l.solid].name, l.g, l.k, l.h));
             let tk = ctx.watch.then(std::time::Instant::now);
-            visit(ctx, &w.mul(&l.exit), l.hn, r - 1, pieces);
+            let (km, own) = ctx.eng.kid(mi, ti - 1, tab.thru[n].len());
+            visit(ctx, &w.mul(&l.exit), l.hn, r - 1, pieces, km);
+            if own { ctx.eng.release(km); }
             if let Some(t) = tk { kids += t.elapsed(); }
             ctx.desc.pop();
             pieces.pop();
@@ -1087,7 +1150,8 @@ fn replay(ctx: &mut Ctx, w: &Xf, n0: usize, hn: usize, m: usize, rho: usize, cs:
 fn dfs(ctx: &mut Ctx, w: &Xf, n: usize, depth: usize, any_left: usize, pieces: &mut Vec<(usize, Xf)>) {
     test(ctx, w, n, pieces);
     if depth >= ctx.maxdepth { return; }
-    if ctx.join && depth + 1 == ctx.maxdepth { join(ctx, w, n, (any_left != 0) as usize, pieces); return; }
+    if ctx.join && depth + 1 == ctx.maxdepth { join(ctx, w, n, (any_left != 0) as usize, pieces, scan::NONE); return; }
+    if ctx.eng.on && any_left != 0 { return dfs_cls(ctx, w, n, depth, any_left, pieces); }
     let tab = ctx.tab;
     let list = if any_left == 0 { &tab.thru[n] } else { &tab.links[n] };
     for (li, l) in list.iter().enumerate() {
@@ -1098,10 +1162,49 @@ fn dfs(ctx: &mut Ctx, w: &Xf, n: usize, depth: usize, any_left: usize, pieces: &
         ctx.desc.push(format!("{}[f{} k{} > f{}]", ctx.lib[l.solid].name, l.g, l.k, l.h));
         let left = if l.through { any_left } else { any_left - 1 };
         // one arbitrary link left below this child: the suffix join takes over
-        if ctx.suffix && left == 1 { visit(ctx, &w.mul(&l.exit), l.hn, ctx.maxdepth - depth - 1, pieces); }
+        if ctx.suffix && left == 1 { visit(ctx, &w.mul(&l.exit), l.hn, ctx.maxdepth - depth - 1, pieces, scan::NONE); }
         else { dfs(ctx, &w.mul(&l.exit), l.hn, depth + 1, left, pieces); }
         ctx.desc.pop();
         pieces.pop();
+    }
+}
+
+/// The link loop of `dfs` for the scan engine: the same children, one rotation class of links
+/// at a time. The children of a class see the seed axis in the same direction, so their scans
+/// share one memo node (and its children, for what lies below a through link); it lives while
+/// the class is worked on. Within a class the links come in list order, and each child is
+/// handled as `dfs` handles it, so what happens at any one chain node is unchanged; only the
+/// order in which the children of this node are taken differs from the list.
+fn dfs_cls(ctx: &mut Ctx, w: &Xf, n: usize, depth: usize, any_left: usize, pieces: &mut Vec<(usize, Xf)>) {
+    let tab = ctx.tab;
+    let list = &tab.links[n];
+    let (sk, sr) = if depth == 0 { (G_SAMPLE[0].load(Ordering::Relaxed), G_SAMPLE[1].load(Ordering::Relaxed)) } else { (1, 0) };
+    // links of depth left below a child
+    let r = ctx.maxdepth - depth - 1;
+    for c in &tab.rc[1][n] {
+        let mark = ctx.eng.mark();
+        let mut mi = scan::NONE;
+        for &li in &c.links {
+            let li = li as usize;
+            if li % sk != sr { continue; }
+            let l = &list[li];
+            let xl = w.mul(&l.xp);
+            if prune(ctx, l.solid, xl.t, pieces) { ctx.pruned += 1; continue; }
+            pieces.push((l.solid, xl));
+            ctx.desc.push(format!("{}[f{} k{} > f{}]", ctx.lib[l.solid].name, l.g, l.k, l.h));
+            let left = if l.through { any_left } else { any_left - 1 };
+            ctx.ord.push(li as u32);
+            // A child the suffix join takes over, or one at the last level, where `dfs` would
+            // test it and join once over all links: both are a `visit`.
+            if (ctx.suffix && left == 1) || (r == 1 && left >= 1) {
+                if mi == scan::NONE { mi = ctx.eng.root(); }
+                visit(ctx, &w.mul(&l.exit), l.hn, r, pieces, mi);
+            } else { dfs(ctx, &w.mul(&l.exit), l.hn, depth + 1, left, pieces); }
+            ctx.ord.pop();
+            ctx.desc.pop();
+            pieces.pop();
+        }
+        ctx.eng.release(mark);
     }
 }
 
@@ -1128,6 +1231,7 @@ fn main() {
     let mut links_only: Option<Vec<String>> = None;
     let mut use_join = true;
     let mut use_suffix = true;
+    let mut old_scan = false;
     let mut table_mem = 4.0f64;
     let mut use_share = true;
     let mut partials = false;
@@ -1153,6 +1257,7 @@ fn main() {
             "--resume" => { resume = true; }
             "--no-join" => { use_join = false; }
             "--no-suffix-join" => { use_suffix = false; }
+            "--old-scan" => { old_scan = true; }
             "--table-mem" => { table_mem = args[i + 1].parse().unwrap(); i += 1; }
             "--no-share" => { use_share = false; }
             "--partials" => { partials = true; }
@@ -1200,7 +1305,9 @@ fn main() {
     // arbitrary link left is at least any - 1 links down the chain.
     let use_suffix = use_suffix && use_join && any >= 1;
     let atlev = if use_suffix && !list_seeds { depth.saturating_sub(any) } else { 0 };
-    let tab = build_tables(&lib, &active, &linkok, struts, atlev, (table_mem.max(0.0) * 1e9) as usize);
+    // The scan engine serves the joins below nodes that still have an arbitrary link to spend.
+    let use_eng = use_join && !old_scan && any >= 1 && !list_seeds;
+    let tab = build_tables(&lib, &active, &linkok, struts, atlev, (table_mem.max(0.0) * 1e9) as usize, use_eng);
     // seeds: (solid, axis, face rep under the axis stabiliser)
     let mut seeds: Vec<(usize, usize, usize)> = Vec::new();
     for (si, s) in lib.iter().enumerate() {
@@ -1342,7 +1449,7 @@ fn main() {
                 let mut ctx = Ctx { lib: &lib, ai, screen: (near == 0 || frames) && !partials, partials, tab: &tab, a: si, u, maxdepth: depth, ordered: seeds_only.is_none(), minorder, near, shared: &shared, outdir: &outdir, tests: 0, hits: 0,
                     desc: vec![format!("{}[ax{} f{}]", s.name, s.axes[ai].1, f)], reasons: Default::default(), scratch: Default::default(),
                     pdiv: divisors(s.axes[ai].1).into_iter().filter(|x| *x >= 3).collect(), inside, st: Default::default(),
-                    axrot: Vec::new(), maxrad, pruned: 0, join: use_join, sbin: Box::new([false; 65536]), ssym: Box::new([false; 65536]), sdil: Vec::new(), share: use_share, check: std::env::var("SHARE_CHECK").is_ok(), gc: Default::default(), gce: Vec::new(), gcg: Vec::new(), gcent: Vec::new(), gcstab: Vec::new(), gc_np: 1, ex: [0.0; 3], ey: [0.0; 3], pre_ov: 0, pre_q: 0, pend: Vec::new(), bins: Vec::new(), scos: Vec::new(), sqm: Vec::new(), srex: Vec::new(), seed_ov: 0, cand: Vec::new(), suffix: use_suffix, pool: Vec::new(), watch: std::env::var("WATCH").is_ok() };
+                    axrot: Vec::new(), maxrad, pruned: 0, join: use_join, sbin: Box::new([false; 65536]), ssym: Box::new([false; 65536]), sdil: Vec::new(), share: use_share, check: std::env::var("SHARE_CHECK").is_ok(), gc: Default::default(), gce: Vec::new(), gcg: Vec::new(), gcent: Vec::new(), gcstab: Vec::new(), gc_np: 1, ex: [0.0; 3], ey: [0.0; 3], pre_ov: 0, pre_q: 0, pend: Vec::new(), bins: Vec::new(), scos: Vec::new(), sqm: Vec::new(), srex: Vec::new(), seed_ov: 0, cand: Vec::new(), suffix: use_suffix, pool: Vec::new(), watch: std::env::var("WATCH").is_ok(), eng: scan::Eng::new(use_eng), ord: Vec::new(), held: Vec::new() };
                 for x in &tab.pq {
                     if !ctx.pdiv.contains(&x.0) || x.3.len() < minorder { continue; }
                     let b = ((x.2 + 1.0) * 4096.0) as usize;
@@ -1352,6 +1459,7 @@ fn main() {
                     ctx.srex[k] = ctx.srex[k].min(seed_rex(s.inr, x.0, x.3.len()));
                 }
                 for b in 0..=8192usize { ctx.ssym[b] = ctx.sbin[b] || ctx.sbin[8192 - b] || (b < 8192 && ctx.sbin[8191 - b]) || ctx.sbin[8193 - b.min(8193)]; }
+                ctx.eng.seed(&tab, &ctx.scos, &ctx.sqm, ctx.ordered, ctx.a);
                 for d in DIL {
                     let mut pre = vec![0u32; 8195];
                     for b in 0..=8193usize { pre[b + 1] = pre[b] + ctx.ssym[b] as u32; }
@@ -1369,9 +1477,11 @@ fn main() {
                 // if even the closest allowed centre is beyond the radius limit, every hit of this seed
                 // would be a seed-overlap or out of range: nothing to search
                 if ctx.srex.iter().all(|r| r - 2e-6 > maxrad) { ctx.reasons.insert("seed-dead", 1); }
-                else if ctx.suffix && any == 1 { visit(&mut ctx, &w, s.faces[f].len(), depth, &mut pieces); }
+                else if ctx.suffix && any == 1 { let mi = ctx.eng.root(); visit(&mut ctx, &w, s.faces[f].len(), depth, &mut pieces, mi); }
                 else { dfs(&mut ctx, &w, s.faces[f].len(), 0, any, &mut pieces); }
+                publish_held(&mut ctx);
                 ctx.st.flush();
+                ctx.eng.flush();
                 if ctx.seed_ov > 0 { *ctx.reasons.entry("seed-overlap").or_insert(0) += ctx.seed_ov; }
                 if ctx.pre_ov > 0 { *ctx.reasons.entry("prefix-overlap").or_insert(0) += ctx.pre_ov; }
                 if ctx.pre_q > 0 { *ctx.reasons.entry("prefix-q").or_insert(0) += ctx.pre_q; }
@@ -1395,4 +1505,5 @@ fn main() {
     let sh = shared.lock().unwrap();
     say(format!("done {:.1}s tests {} hits {} unique {} reasons {:?}{}", t0.elapsed().as_secs_f64(), tests.load(Ordering::Relaxed), hits.load(Ordering::Relaxed), sh.n, sh.reasons,
         if nold > 0 { " (counts cover this session only; unique is the total)" } else { "" }));
+    for l in scan::report() { say(l); }
 }
