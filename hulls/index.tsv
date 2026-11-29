@@ -1,0 +1,54 @@
+idx	name	R	rin	V	F	category	faces
+0	h00-R0.9511-V12	0.951057	0.755761	12	20	uniform	20x 3-gon regular
+1	h01-R1.4013-V20	1.401259	1.113516	20	12	uniform	12x 5-gon regular
+2	h02-R1.6180-V30	1.618034	1.376382	30	32	uniform	20x 3-gon regular; 12x 5-gon regular
+3	h03-R1.6180-V32	1.618034	1.376382	32	30	undecided	30x 4-gon small-irregular
+4	h04-R2.2330-V60	2.232951	2.064573	60	62	uniform	20x 3-gon regular; 30x 4-gon regular; 12x 5-gon regular
+5	h05-R2.4780-V60	2.478019	2.267284	60	32	uniform	12x 5-gon regular; 20x 6-gon regular
+6	h06-R2.5066-V80	2.506648	2.227033	80	102	below-excluded	60x 3-gon regular; 30x 4-gon small-irregular; 12x 5-gon regular
+7	h07-R2.5691-V72	2.569091	2.185399	72	50	undecided	20x 3-gon regular; 30x 6-gon small-irregular
+8	h08-R2.6180-V92	2.618035	2.389927	92	90	below-excluded	30x 4-gon small-irregular; 60x 4-gon window#4
+9	h09-R2.8746-V80	2.874629	2.685399	80	42	undecided	12x 5-gon regular; 30x 6-gon small-irregular
+10	h10-R2.9694-V60	2.969449	2.489898	60	32	uniform	20x 3-gon regular; 12x 10-gon regular
+11	h11-R3.1129-V120	3.112898	2.984893	120	122	undecided	20x 3-gon regular; 60x 4-gon regular; 30x 4-gon small-irregular; 12x 5-gon regular
+12	h12-R3.3131-V120	3.313103	3.150658	120	122	below-excluded	20x 3-gon regular; 60x 3-gon regular; 12x 5-gon regular; 30x 6-gon small-irregular
+13	h13-R3.4228-V132	3.422840	3.254712	132	110	below-excluded	20x 3-gon regular; 60x 4-gon window#4; 30x 6-gon small-irregular
+14	h14-R3.7796-V120	3.779577	3.494416	120	62	undecided	20x 3-gon regular; 12x 5-gon regular; 30x 8-gon window#10?
+15	h15-R3.8024-V120	3.802395	3.440955	120	62	uniform	30x 4-gon regular; 20x 6-gon regular; 12x 10-gon regular
+16	h16-R3.9079-V140	3.907907	3.340549	140	102	below-excluded	60x 3-gon regular; 30x 6-gon small-irregular; 12x 10-gon regular
+17	h17-R3.9800-V140	3.980018	3.718023	140	102	below-excluded	60x 3-gon regular; 12x 5-gon regular; 30x 8-gon unknown-window
+18	h18-R4.0193-V200	4.019293	3.569134	200	162	below-excluded	60x 4-gon regular; 60x 4-gon window#4; 12x 5-gon regular; 30x 6-gon small-irregular
+19	h19-R4.0361-V180	4.036132	3.740654	180	122	undecided	60x 4-gon regular; 12x 5-gon regular; 20x 6-gon regular; 30x 6-gon small-irregular
+20	h20-R4.0914-V152	4.091404	3.822077	152	90	below-excluded	60x 4-gon window#4; 30x 8-gon unknown-window
+21	h21-R4.1697-V180	4.169721	3.831999	180	122	below-excluded	20x 3-gon regular; 30x 4-gon small-irregular; 12x 5-gon regular; 60x 6-gon window#8
+22	h22-R4.4240-V180	4.423987	4.107932	180	122	undecided	20x 3-gon regular; 60x 4-gon regular; 30x 6-gon small-irregular; 12x 10-gon regular
+23	h23-R4.6993-V180	4.699269	4.291606	180	122	known	20x 3-gon regular; 60x 3-gon regular; 30x 8-gon window#9; 12x 10-gon regular
+24	h24-R4.8098-V240	4.809831	4.520190	240	182	below-excluded	20x 3-gon regular; 60x 4-gon regular; 60x 4-gon window#4; 12x 5-gon regular; 30x 8-gon unknown-window
+25	h25-R4.8710-V180	4.870976	4.527040	180	122	below-excluded	20x 3-gon regular; 60x 3-gon regular; 12x 5-gon regular; 30x 10-gon unknown-window
+26	h26-R4.9866-V240	4.986616	4.783056	240	122	below-excluded	12x 5-gon regular; 20x 6-gon regular; 30x 6-gon small-irregular; 60x 6-gon window#8
+27	h27-R5.0247-V192	5.024708	4.631094	192	110	below-excluded	20x 3-gon regular; 60x 4-gon window#4; 30x 10-gon unknown-window
+28	h28-R5.1247-V260	5.124682	4.682650	260	162	below-excluded	60x 3-gon regular; 12x 5-gon regular; 60x 6-gon window#8; 30x 8-gon unknown-window
+29	h29-R5.3114-V240	5.311441	5.058989	240	122	undecided	60x 4-gon regular; 20x 6-gon regular; 30x 8-gon window#10?; 12x 10-gon regular
+30	h30-R5.3813-V200	5.381277	4.958583	200	102	undecided	60x 3-gon regular; 12x 10-gon regular; 30x 10-gon unknown-window
+31	h31-R5.4927-V260	5.492663	5.131094	260	162	below-excluded	60x 4-gon regular; 60x 4-gon window#4; 12x 5-gon regular; 30x 10-gon unknown-window
+32	h32-R5.5609-V300	5.560868	4.945516	300	182	below-excluded	20x 3-gon regular; 60x 4-gon regular; 30x 6-gon small-irregular; 60x 6-gon window#8; 12x 10-gon regular
+33	h33-R5.6326-V300	5.632595	5.440111	300	182	below-excluded	20x 3-gon regular; 60x 4-gon regular; 12x 5-gon regular; 60x 6-gon window#8; 30x 8-gon unknown-window
+34	h34-R5.9087-V300	5.908718	5.596353	300	182	below-excluded	20x 3-gon regular; 60x 3-gon regular; 12x 5-gon regular; 60x 6-gon window#8; 30x 10-gon unknown-window
+35	h35-R6.1641-V240	6.164136	5.836057	240	122	known	20x 3-gon regular; 60x 3-gon regular; 12x 10-gon regular; 30x 12-gon window#27
+36	h36-R6.2750-V300	6.275041	5.940111	300	182	one-missing	20x 3-gon regular; 60x 4-gon regular; 60x 4-gon window#4; 12x 5-gon regular; 30x 12-gon unknown-window
+37	h37-R6.3656-V360	6.365615	5.896572	360	182	one-missing	60x 4-gon regular; 20x 6-gon regular; 60x 6-gon window#8; 30x 8-gon unknown-window; 12x 10-gon regular
+38	h38-R6.4782-V360	6.478200	6.249128	360	182	one-missing	60x 4-gon regular; 12x 5-gon regular; 20x 6-gon regular; 60x 6-gon window#8; 30x 10-gon unknown-window
+39	h39-R6.5259-V380	6.525940	5.796166	380	222	one-missing	60x 3-gon regular; 60x 4-gon regular; 60x 6-gon window#8; 12x 10-gon regular; 30x 10-gon unknown-window
+40	h40-R6.5981-V320	6.598052	6.163718	320	162	one-missing	60x 3-gon regular; 12x 5-gon regular; 60x 6-gon window#8; 30x 12-gon unknown-window
+41	h41-R6.8451-V642	6.845080	6.440407	642	620	above-other	20x 3-gon regular; 60x 3-gon regular; 60x 4-gon small-irregular; 60x 4-gon small-irregular; 60x 4-gon small-irregular; 120x 4-gon small-irregular; 60x 4-gon small-irregular; 120x 4-gon small-irregular; 60x 6-gon small-irregular
+42	h42-R7.0279-V420	7.027941	6.563550	420	242	one-missing	20x 3-gon regular; 120x 4-gon regular; 60x 6-gon window#8; 12x 10-gon regular; 30x 10-gon unknown-window
+43	h43-R7.3046-V420	7.304554	6.747223	420	242	one-missing	20x 3-gon regular; 60x 3-gon regular; 60x 4-gon regular; 60x 6-gon window#8; 12x 10-gon regular; 30x 12-gon unknown-window
+44	h44-R7.3764-V360	7.376443	6.972735	360	182	one-missing	20x 3-gon regular; 60x 3-gon regular; 12x 5-gon regular; 60x 6-gon window#8; 30x 14-gon unknown-window
+45	h45-R7.6422-V732	7.642158	7.369227	732	620	above-other	60x 3-gon regular; 60x 4-gon small-irregular; 60x 4-gon small-irregular; 120x 4-gon small-irregular; 60x 4-gon small-irregular; 120x 4-gon small-irregular; 20x 6-gon regular; 60x 6-gon small-irregular; 60x 6-gon window#6
+46	h46-R7.8158-V872	7.815812	7.271657	872	870	above-other	60x 4-gon small-irregular; 60x 4-gon small-irregular; 60x 4-gon small-irregular; 120x 4-gon small-irregular; 30x 4-gon small-irregular; 120x 4-gon small-irregular; 120x 4-gon small-irregular; 60x 4-gon small-irregular; 120x 4-gon small-irregular; 60x 4-gon small-irregular; 60x 4-gon window#1
+47	h47-R7.8241-V480	7.824115	7.514606	480	242	one-missing	120x 4-gon regular; 20x 6-gon regular; 60x 6-gon window#8; 12x 10-gon regular; 30x 12-gon unknown-window
+48	h48-R7.9993-V440	7.999311	7.414200	440	222	one-missing	60x 3-gon regular; 60x 4-gon regular; 60x 6-gon window#8; 12x 10-gon regular; 30x 14-gon unknown-window
+49	h49-R8.2422-V840	8.242192	7.593803	840	692	above-other	20x 3-gon regular; 60x 3-gon regular; 60x 4-gon regular; 60x 4-gon small-irregular; 120x 4-gon small-irregular; 60x 4-gon small-irregular; 120x 4-gon small-irregular; 12x 5-gon regular; 60x 6-gon small-irregular; 60x 6-gon small-irregular; 60x 6-gon small-irregular
+50	h50-R8.3141-V972	8.314128	8.017368	972	950	above-other	20x 3-gon regular; 60x 3-gon regular; 60x 4-gon regular; 60x 4-gon small-irregular; 60x 4-gon small-irregular; 60x 4-gon small-irregular; 120x 4-gon small-irregular; 30x 4-gon small-irregular; 120x 4-gon small-irregular; 60x 4-gon small-irregular; 120x 4-gon small-irregular; 120x 4-gon small-irregular; 60x 6-gon small-irregular
+51	h51-R8.5910-V972	8.590996	8.195854	972	890	above-other	20x 3-gon regular; 60x 4-gon small-irregular; 60x 4-gon small-irregular; 120x 4-gon small-irregular; 120x 4-gon small-irregular; 120x 4-gon small-irregular; 60x 4-gon small-irregular; 120x 4-gon small-irregular; 60x 4-gon small-irregular; 60x 4-gon window#1; 30x 6-gon small-irregular; 60x 6-gon window#6
+52	h52-R8.7741-V480	8.774088	8.281752	480	242	one-missing	20x 3-gon regular; 60x 3-gon regular; 60x 4-gon regular; 60x 6-gon window#8; 12x 10-gon regular; 30x 16-gon unknown-window

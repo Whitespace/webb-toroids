@@ -63,6 +63,9 @@ Directly:
 | `--seeds a,b,c` | restrict which solids may be the seed | all |
 | `--seed-range A:B` | run seeds A to B-1 only, to split a run | all |
 | `--all-seeds` | also search the seeds that are rotated copies of an earlier seed of the run (same toroids, more work: 1,847 seeds instead of 667 on all solids; for checking). `--list-seeds` prints the seed list with, in the last column, the first seed of each seed's class | off |
+| `--hull FILE` | pinned search: only toroids whose convex hull is the polyhedron in FILE (one vertex per line, centre at the origin, icosahedral frame of `hulls/`). See "Pinned search" | off |
+| `--pin-group 24` | with `--hull`: the hull has octahedral symmetry (4-fold axes along x, y, z) | 60 |
+| `--pin-cover` | with `--hull`: validate only chains that reach every vertex orbit of the hull | off |
 | `--threads T` | worker threads | all CPUs |
 | `--resume` | continue from `checkpoint.txt` in the output directory if there is one; refuses if the settings differ | off |
 | `--no-join` | visit the last chain level link by link, as before the join (slower; same results, for checking) | off |
@@ -319,6 +322,27 @@ on the spot, exactly as without the filter, before it is dropped. `CENTRE_NOLOG=
 tests K times per hit and drops nothing. `CENTRE_LOGCAP=N` bounds the notes of one chain node
 (64 bytes each, default 1,048,576); a dropped hit that finds the list full fills its cache entry on
 the spot, so the outcomes do not depend on the bound.
+
+## Pinned search
+
+`--hull FILE` turns the search round: the convex hull is given, so the group and its 31 axes are
+known before the first piece is placed. A seed is placed in every pose in which it sits on a 3- or
+5-fold axis and touches the hull at a vertex off that axis. Every link is then tested as soon as
+it is placed, against the hull planes and against its own 59 images, and a chain closes when its
+end piece's axis is a group axis. The pinned piece may also be a link in the middle (two arms).
+The other flags mean what they mean in the open search.
+
+    target/release/webb-toroids --depth 3 --any 2 --links struts --min-group 60 \
+        --max-radius 9 --max-pieces 400 --hull hulls/h35-R6.1641-V240.txt --out runs/pin-h35
+
+`hulls/` holds the unit-edge icosahedral hulls of circumradius up to 9 on the 61-line star
+(`index.tsv` lists them; h23 is the prism-free hull, h35 is Webb's). On the two known hulls the
+pinned search finds what the open search finds: the 31-solid benchmark, 73 of 73, in 13 s against
+535 s, and all 109 results of the heaviest seed in 8 s against 4,451 s.
+
+What it covers: toroids with a piece on a 3- or 5-fold axis that touches the hull at an off-axis
+vertex. Every known icosahedral toroid has one; that every toroid must is argued, not proven. The
+congruent-seed cut, the scan engine and the centre filter are off under `--hull`.
 
 ## Included runs
 
