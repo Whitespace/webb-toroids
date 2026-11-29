@@ -1,4 +1,5 @@
 mod canon;
+mod centre;
 mod combine;
 mod decorate;
 mod geom;
@@ -442,6 +443,8 @@ struct Ctx<'a> {
     axrot: Vec<M3>,
     /// --max-radius: no piece centre may be further than this from the seed axis or the centre
     maxrad: f64,
+    /// the centre filter (centre.rs): its tables, switches and counters
+    cf: centre::State<'a>,
     pruned: u64,
     /// join the last chain level through the direction tables instead of scanning link by link
     join: bool,
@@ -619,6 +622,7 @@ fn publish(ctx: &mut Ctx, h: Held) {
 fn test(ctx: &mut Ctx, w: &Xf, n: usize, pieces: &mut Vec<(usize, Xf)>) {
     if !ctx.gce.is_empty() { ctx.gc.clear(); ctx.gce.clear(); ctx.gcg.clear(); ctx.gcent.clear(); ctx.gcstab.clear(); }
     ctx.gc_np = pieces.len();
+    ctx.cf.node();
     let wi = w.inv();
     let o = wi.t;
     let u = mv(&wi.r, ctx.u);
@@ -663,6 +667,163 @@ fn quick(lib: &[Solid], gens: &[Xf; 2], pieces: &[(usize, Xf)], clean: usize) ->
     false
 }
 
+/// The group cache key of a hit: the recipe (group order and p), where the centre is on the seed
+/// axis and the roll of the group about that axis (`pqk`), the last two in units of 1e-6.
+#[inline]
+fn group_key(tab: &Tables, u: V3, ex: V3, ey: V3, ri: usize, s: f64, wb: V3, cs: f64) -> [i64; 3] {
+    let (p, rec) = (tab.pq[ri].0, &tab.pq[ri].3);
+    let (rv, m) = tab.pqk[ri];
+    let e2 = unit(sub(wb, scale(u, cs)));
+    let e3 = cross(u, e2);
+    let r = add(add(scale(e2, rv[0]), scale(e3, rv[1])), scale(u, rv[2]));
+    let per = 2.0 * std::f64::consts::PI / m as f64;
+    let az = dot(r, ey).atan2(dot(r, ex)).rem_euclid(per);
+    [(rec.len() * 8 + p) as i64, (s * 1e6).round() as i64, (az * 1e6).round() as i64]
+}
+
+use centre::{C_ELINK, C_END, C_LAST, C_PRE, C_PREFIX, C_SEED, C_SLAST, C_SPRE, C_XLAST, C_XPRE};
+
+/// The tests of centre.rs on one (candidate, p, q) with the recipe `ri`. `pieces` is the seed and
+/// the links, without the end piece (solid `sb`, at distance `db` from `centre` on the axis `wb`);
+/// the first `npre` of them are the prefix the group cache judges. Returns the C_ bits: those of
+/// the first test that fires or, with `all`, of every one, and then also where they fired. The
+/// tests that need no frame go first, and of them the prefix: where a C_PREFIX test fires, the
+/// cache entry of this group says prefix-overlap whichever hit fills it.
+#[inline]
+fn centre_tests(cf: &centre::Tabs, lib: &[Solid], pieces: &[(usize, Xf)], npre: usize, centre: V3, u: V3, wb: V3, s: f64, db: f64, sb: usize, ri: usize, p: usize, q: usize, exact: bool, all: bool, fired: &mut centre::Fired) -> u16 {
+    let n = pieces.len();
+    let mut why = 0;
+    for i in 1..npre.min(n) {
+        let k = cf.link(sub(pieces[i].1.t, centre), lib[pieces[i].0].inr, u, p, wb, q);
+        if k != 0 { if !all { return C_PRE; } why |= C_PRE; fired.tab |= 1 << i; fired.forms |= k; }
+    }
+    let (ia, ib) = (lib[pieces[0].0].inr, lib[sb].inr);
+    if cf.end_self(db, ib, q) { if !all { return C_END; } why |= C_END; }
+    if cf.end_seed(s, db, ia, ib, p, q) { if !all { return C_SEED; } why |= C_SEED; }
+    for i in npre.max(1)..n {
+        let k = cf.link(sub(pieces[i].1.t, centre), lib[pieces[i].0].inr, u, p, wb, q);
+        if k != 0 { if !all { return C_LAST; } why |= C_LAST; fired.tab |= 1 << i; fired.forms |= k; }
+    }
+    if !exact || n < 2 { return why; }
+    // what is left meets the tests that know the roll of the group
+    let f = centre::Frame::new(u, wb);
+    for i in 1..n {
+        let k = cf.link_exact(ri, &f, sub(pieces[i].1.t, centre), lib[pieces[i].0].inr, s, ia, db, ib);
+        if k == 0 { continue; }
+        let pre = i < npre;
+        let bits = (if k & centre::X_OWN != 0 { if pre { C_XPRE } else { C_XLAST } } else { 0 }) | (if k & centre::X_SEED != 0 { if pre { C_SPRE } else { C_SLAST } } else { 0 }) | (if k & centre::X_END != 0 { C_ELINK } else { 0 });
+        if !all { return bits; }
+        why |= bits;
+        fired.own |= ((k & centre::X_OWN != 0) as u32) << i;
+        fired.seed |= ((k & centre::X_SEED != 0) as u32) << i;
+        fired.end |= ((k & centre::X_END != 0) as u32) << i;
+    }
+    why
+}
+
+/// The centre filter on one (candidate, p, q) with the icosahedral recipe `ri`: the C_ bits that
+/// condemn it, 0 if it stays. `cb` is the end piece's centre, `off` the distance between the two
+/// axis lines (for the check only).
+#[inline]
+fn centre_filter(ctx: &mut Ctx, pieces: &[(usize, Xf)], centre: V3, wb: V3, cs: f64, s: f64, db: f64, cb: V3, sb: usize, ri: usize, off: f64) -> u16 {
+    let tab = ctx.tab;
+    let cf = ctx.cf.tabs.unwrap();
+    let (p, q) = (tab.pq[ri].0, tab.pq[ri].1);
+    let mut fired = centre::Fired::default();
+    ctx.cf.stat[0] += 1;
+    let mut why = centre_tests(cf, ctx.lib, pieces, ctx.gc_np, centre, ctx.u, wb, s, db, sb, ri, p, q, ctx.cf.exact, ctx.cf.check > 0, &mut fired);
+    // CENTRE_TIME=K: the same call K times over, to weigh it
+    for _ in 1..ctx.cf.time { why = std::hint::black_box(centre_tests(cf, ctx.lib, std::hint::black_box(pieces), ctx.gc_np, centre, ctx.u, wb, s, db, sb, ri, p, q, ctx.cf.exact, false, &mut fired)); }
+    if ctx.cf.check > 0 {
+        ctx.cf.chk.dev = [ctx.cf.chk.dev[0].max((tab.pq[ri].2 - cs).abs()), ctx.cf.chk.dev[1].max(off)];
+        centre_check(ctx, pieces, centre, wb, cb, sb, ri, why, &fired);
+    } else if why != 0 && why & C_PREFIX == 0 && ctx.cf.mode == 0 && ctx.cf.time == 0 && ctx.share && tab.pqk[ri].1 > 0 {
+        // The prefix is not condemned, so the cache entry this candidate would have filled
+        // without the filter may hold any verdict, and a candidate that is kept may come to use
+        // that entry. Note what it takes to fill it the same way (see where `entry` fills the
+        // cache). Where the prefix is condemned nothing is needed: the entry of this group says
+        // prefix-overlap whichever candidate fills it (the margin of centre.rs covers the
+        // resolution of the key). A node's list is bounded; a candidate that finds it full is
+        // sent on to fill its entry now (C_FULL).
+        if ctx.cf.log.len() >= ctx.cf.cap { why |= centre::C_FULL; } else {
+            ctx.cf.stat[1] += 1;
+            ctx.cf.log.push(centre::Dropped { s, wb, cs, ri: ri as u32, kaz: i64::MIN });
+            ctx.cf.lkk.push((s * 1e6).round() as i64 * 8 + p as i64);
+        }
+    }
+    why
+}
+
+/// The first candidate the centre filter dropped at this chain node whose group cache key is
+/// `key` (its place in the node's list), if there is one. The compact keys (centre position and
+/// p) are compared first; the roll is worked out only where they match, once.
+fn dropped_first(ctx: &mut Ctx, key: [i64; 3]) -> Option<usize> {
+    if key[0] >> 3 != 60 || ctx.cf.lkk.is_empty() { return None; }
+    let kk = key[1] * 8 + (key[0] & 7);
+    ctx.cf.stat[2] += 1;
+    ctx.cf.stat[3] += ctx.cf.lkk.len() as u64;
+    for i in 0..ctx.cf.lkk.len() {
+        if ctx.cf.lkk[i] != kk { continue; }
+        if ctx.cf.log[i].kaz == i64::MIN { let d = ctx.cf.log[i]; ctx.cf.log[i].kaz = group_key(ctx.tab, ctx.u, ctx.ex, ctx.ey, d.ri as usize, d.s, d.wb, d.cs)[2]; }
+        if ctx.cf.log[i].kaz == key[2] { ctx.cf.stat[4] += 1; return Some(i); }
+    }
+    None
+}
+
+/// CENTRE_CHECK=N. Nothing is dropped; this counts what the filter would do, and for every N-th
+/// condemned (candidate, p, q) builds the group as the reference does and applies the rule of
+/// `validate::orbit` to all pairs of pieces directly: some pair must be rejected, and each test
+/// that fired must be borne out by the very pair it names. Every N-th candidate the filter keeps
+/// gets the same treatment, to show what is left for the reference to reject.
+#[inline(never)]
+fn centre_check(ctx: &mut Ctx, pieces: &[(usize, Xf)], centre: V3, wb: V3, cb: V3, sb: usize, ri: usize, why: u16, fired: &centre::Fired) {
+    let tab = ctx.tab;
+    let npre = ctx.gc_np;
+    let chk = &mut ctx.cf.chk;
+    chk.seen += 1;
+    let take = if why != 0 {
+        chk.cond += 1;
+        for k in 0..4 { chk.sub[k] += (fired.forms >> k & 1) as u64; }
+        chk.cond % ctx.cf.check == 0
+    } else { (chk.seen - chk.cond) % ctx.cf.check == 0 };
+    let n = pieces.len() + 1;
+    if !take || n > 8 { return; }
+    let x = &tab.pq[ri];
+    let gens = [Xf::about_sc(centre, ctx.u, tab.sc[x.0]), Xf::about_sc(centre, wb, tab.sc[x.1])];
+    let mut grp = Vec::new();
+    from_recipe(&gens, &x.3, &mut grp);
+    let (mut c, mut inr) = ([[0.0; 3]; 8], [0.0; 8]);
+    for (i, &(sl, xl)) in pieces.iter().enumerate() { c[i] = xl.t; inr[i] = ctx.lib[sl].inr; }
+    c[n - 1] = cb;
+    inr[n - 1] = ctx.lib[sb].inr;
+    let mut best = [[-1.0; 8]; 8];
+    centre::direct(&grp, &c[..n], &inr[..n], &mut best);
+    let b = n - 1;
+    if why != 0 {
+        let top = best.iter().flatten().cloned().fold(-1.0, f64::max);
+        chk.dir += 1;
+        if top > 0.0 { chk.room = chk.room.min(top); } else { chk.esc += 1; }
+        let mut own = |k: usize, room: f64| { let o = &mut chk.own[k]; o.0 += 1; if room > 0.0 { o.2 = o.2.min(room); } else { o.1 += 1; } };
+        if why & C_END != 0 { own(1, best[b][b]); }
+        if why & C_SEED != 0 { own(2, best[0][b]); }
+        for i in 1..b {
+            let pre = i < npre;
+            if fired.tab >> i & 1 == 1 { own(if pre { 0 } else { 3 }, best[i][i]); }
+            if fired.own >> i & 1 == 1 { own(if pre { 4 } else { 5 }, best[i][i]); }
+            if fired.seed >> i & 1 == 1 { own(if pre { 6 } else { 7 }, best[0][i]); }
+            if fired.end >> i & 1 == 1 { own(8, best[i][b]); }
+        }
+    } else {
+        chk.kept += 1;
+        // what rejects it, the first of: a link's own image, a link and a copy of the seed, a
+        // link and a copy of the end piece, the end piece and a copy of the seed, the end
+        // piece's own image, the seed's own image, two different links
+        let k = if (1..b).any(|i| best[i][i] > 0.0) { 1 } else if (1..b).any(|i| best[0][i] > 0.0) { 2 } else if (1..b).any(|i| best[i][b] > 0.0) { 3 }
+            else if best[0][b] > 0.0 { 4 } else if best[b][b] > 0.0 { 5 } else if best[0][0] > 0.0 { 6 } else if (1..b).any(|i| (i + 1..b).any(|j| best[i][j] > 0.0)) { 7 } else { 0 };
+        chk.krej[k] += 1;
+    }
+}
+
 /// One end piece: entry `i` of `ax[n]` on the open face with frame `w`. `o`, `u` are the seed axis
 /// (a point and the direction) in that frame, `cs` the cos of the angle between the two axes.
 #[cfg_attr(feature = "prof", inline(never))]
@@ -680,41 +841,66 @@ fn entry(ctx: &mut Ctx, w: &Xf, o: V3, u: V3, n: usize, i: usize, cs: f64, piece
         let s = dot(cross(d, e.w), nn) / dot(nn, nn);
         let centre = scale(ctx.u, s);
         // a piece sitting on the centre gives a star of arms, not a shell; skip those
-        let db = dist(centre, w.ap(e.p));
+        let cb = w.ap(e.p);
+        let db = dist(centre, cb);
         if s.abs() < 1e-6 || db < 1e-6 { return; }
         if s.abs() > ctx.maxrad || db > ctx.maxrad { return; }
         // centre strictly inside the seed piece: it would meet its own images
         if s > ctx.inside.0 && s < ctx.inside.1 { return; }
-        let xb = w.mul(&e.xp);
         let wb = mv(&w.r, e.w);
-        pieces.push((e.solid, xb));
+        // the end piece is placed only once one of its recipes gets past the centre filter
+        let np = pieces.len();
         for pi in 0..ctx.pdiv.len() {
             let p = ctx.pdiv[pi];
             for &q in bq {
                 let ri = match tab.pq.iter().position(|x| x.0 == p && x.1 == q && (x.2 - cs).abs() < 1e-7 && x.3.len() >= ctx.minorder) { Some(x) => x, None => continue };
                 let rec = &tab.pq[ri].3;
                 if s.abs() < seed_rex(ctx.lib[ctx.a].inr, p, rec.len()) - 1e-6 { ctx.seed_ov += 1; continue; }
-                ctx.hits += 1;
-                ctx.st.hits += 1;
+                // The centre filter, icosahedral recipes only: a piece whose inscribed sphere must
+                // meet that of one of its own images, of a copy of the seed or of a copy of the end
+                // piece (centre.rs). Such a candidate is counted as `centre-overlap` in place of a
+                // hit; without the filter it would have been rejected through inscribed spheres
+                // (prefix-overlap, prefix-q, overlap-quick, overlap-centre or overlap-sphere).
+                // `note`: under CENTRE_CHECK nothing is dropped and the tests that fired are
+                // tallied against what becomes of the candidate.
+                // `dead`, CENTRE_KEEPCACHE: a condemned candidate goes as far as filling its group
+                // cache entry, as it would without the filter, and is dropped there. So does one
+                // that could not be noted because the list of its chain node was full.
+                let (mut note, mut dead) = (usize::MAX, false);
+                if rec.len() == 60 && ctx.cf.tabs.is_some() {
+                    let why = centre_filter(ctx, &pieces[..np], centre, wb, cs, s, db, cb, e.solid, ri, if ctx.cf.check > 0 { dot(d, nn).abs() / norm(nn) } else { 0.0 });
+                    if ctx.cf.check > 0 { note = why as usize; } else if why != 0 && ctx.cf.time == 0 {
+                        dead = (ctx.cf.mode == 1 || why & centre::C_FULL != 0) && ctx.share && tab.pqk[ri].1 > 0;
+                        if !dead { ctx.cf.dropped += 1; continue; }
+                    }
+                }
+                if !dead {
+                    if pieces.len() == np { pieces.push((e.solid, w.mul(&e.xp))); }
+                    ctx.hits += 1;
+                    ctx.st.hits += 1;
+                }
                 let gens = [Xf::about_sc(centre, ctx.u, tab.sc[p]), Xf::about_sc(centre, wb, tab.sc[q])];
                 // Many hits at one node generate the same group, and most die on what the chain
                 // prefix does under it, whatever comes after. So that is worked out once per group.
-                let (rv, m) = tab.pqk[ri];
+                let m = tab.pqk[ri].1;
                 // how many leading pieces the cache has shown not to overlap their own images
                 let mut clean = 0;
                 let mut cached = usize::MAX;
                 let mut pkey: Option<[i64; 3]> = None;
                 if ctx.share && m > 0 {
-                    let e2 = unit(sub(wb, scale(ctx.u, cs)));
-                    let e3 = cross(ctx.u, e2);
-                    let r = add(add(scale(e2, rv[0]), scale(e3, rv[1])), scale(ctx.u, rv[2]));
-                    let per = 2.0 * std::f64::consts::PI / m as f64;
-                    let az = dot(r, ctx.ey).atan2(dot(r, ctx.ex)).rem_euclid(per);
-                    let key = [(rec.len() * 8 + p) as i64, (s * 1e6).round() as i64, (az * 1e6).round() as i64];
+                    let key = group_key(tab, ctx.u, ctx.ex, ctx.ey, ri, s, wb, cs);
                     pkey = Some(key);
                     let gi = match ctx.gc.get(&key) {
                         Some(&i) => i as usize,
                         None => {
+                            // The entry belongs to the first hit with this key, and the filter may
+                            // have dropped that one: then it is filled from that hit's group, as
+                            // the reference fills it, so every hit that is kept finds the cache
+                            // the reference would have shown it.
+                            let (gens, rec, centre) = match dropped_first(ctx, key) {
+                                Some(k) => { let d = ctx.cf.log[k]; let (x, c0) = (&tab.pq[d.ri as usize], scale(ctx.u, d.s)); ([Xf::about_sc(c0, ctx.u, tab.sc[x.0]), Xf::about_sc(c0, d.wb, tab.sc[x.1])], &x.3, c0) }
+                                None => (gens, rec, centre),
+                            };
                             from_recipe(&gens, rec, &mut ctx.scratch.grp);
                             ctx.scratch.probe = true;
                             let res = validate::validate(ctx.lib, &pieces[..ctx.gc_np], centre, true, &mut ctx.scratch);
@@ -734,6 +920,7 @@ fn entry(ctx: &mut Ctx, w: &Xf, o: V3, u: V3, n: usize, i: usize, cs: f64, piece
                             ctx.gce.len() - 1
                         }
                     };
+                    if dead { ctx.cf.dropped += 1; continue; }
                     let ge = &ctx.gce[gi];
                     let grp = &ctx.gcg[ge.g0..ge.g0 + ge.gl];
                     if ctx.check {
@@ -741,12 +928,12 @@ fn entry(ctx: &mut Ctx, w: &Xf, o: V3, u: V3, n: usize, i: usize, cs: f64, piece
                         from_recipe(&gens, rec, &mut el);
                         assert!(el.len() == grp.len() && el.iter().all(|a| grp.iter().any(|b| mclose(&a.r, &b.r, 1e-6) && dist(a.t, b.t) < 1e-6)), "group cache key is not canonical");
                     }
-                    if ge.verdict == 1 { ctx.pre_ov += 1; continue; }
+                    if ge.verdict == 1 { ctx.pre_ov += 1; if note != usize::MAX { ctx.cf.chk.tally(note, 0); } continue; }
                     clean = ctx.gc_np;
                     cached = gi;
-                    if ge.verdict == 2 && ctx.screen && pieces[ctx.gc_np..].iter().all(|(s, x)| validate::extra_clear(ctx.lib, *s, x, centre, grp, ge.vs, ge.far)) { ctx.pre_q += 1; continue; }
+                    if ge.verdict == 2 && ctx.screen && pieces[ctx.gc_np..].iter().all(|(s, x)| validate::extra_clear(ctx.lib, *s, x, centre, grp, ge.vs, ge.far)) { ctx.pre_q += 1; if note != usize::MAX { ctx.cf.chk.tally(note, 1); } continue; }
                 }
-                if quick(ctx.lib, &gens, pieces, clean) { ctx.st.quick += 1; continue; }
+                if quick(ctx.lib, &gens, pieces, clean) { ctx.st.quick += 1; if note != usize::MAX { ctx.cf.chk.tally(note, 2); } continue; }
                 let t0 = std::time::Instant::now();
                 let mut res = Err("retry");
                 if cached != usize::MAX && ctx.screen {
@@ -766,6 +953,7 @@ fn entry(ctx: &mut Ctx, w: &Xf, o: V3, u: V3, n: usize, i: usize, cs: f64, piece
                 }
                 let ns = t0.elapsed().as_nanos() as u64;
                 ctx.st.val_ns += ns;
+                if note != usize::MAX { ctx.cf.chk.tally(note, centre::outcome(&res)); }
                 if let Err(r) = &res { let k = RNAMES.iter().position(|x| x == r).unwrap_or(11); ctx.st.r[k] += 1; ctx.st.rns[k] += ns; }
                 // with a key list, a placement counts if it is listed, and is written under the listed key
                 let pkey = match (pkey, ctx.partials) {
@@ -805,7 +993,7 @@ fn entry(ctx: &mut Ctx, w: &Xf, o: V3, u: V3, n: usize, i: usize, cs: f64, piece
                 } else if let Err(r) = res { *ctx.reasons.entry(r).or_insert(0) += 1; }
             }
         }
-        pieces.pop();
+        pieces.truncate(np);
     }
 }
 
@@ -1108,6 +1296,7 @@ fn replay(ctx: &mut Ctx, w: &Xf, n0: usize, hn: usize, m: usize, rho: usize, cs:
     let tab = ctx.tab;
     if !ctx.gce.is_empty() { ctx.gc.clear(); ctx.gce.clear(); ctx.gcg.clear(); ctx.gcent.clear(); ctx.gcstab.clear(); }
     ctx.gc_np = pieces.len();
+    ctx.cf.node();
     if lo[m] < hi[m] {
         let wi = w.inv();
         let (o, u) = (wi.t, mv(&wi.r, ctx.u));
@@ -1234,6 +1423,7 @@ fn main() {
     let mut old_scan = false;
     let mut table_mem = 4.0f64;
     let mut use_share = true;
+    let mut use_centre = true;
     let mut partials = false;
     let mut new_hulls: Option<String> = None;
     let mut partial_keys: Option<String> = None;
@@ -1260,6 +1450,7 @@ fn main() {
             "--old-scan" => { old_scan = true; }
             "--table-mem" => { table_mem = args[i + 1].parse().unwrap(); i += 1; }
             "--no-share" => { use_share = false; }
+            "--no-centre-filter" => { use_centre = false; }
             "--partials" => { partials = true; }
             "--partial-keys" => { partial_keys = Some(args[i + 1].clone()); i += 1; }
             "--base-raqt" => { base_raqt = true; }
@@ -1415,6 +1606,22 @@ fn main() {
     for l in &tab.atlog { say(l.clone()); }
     say(format!("solids {} seeds {} ({} already done) threads {} axtab {:?} links {:?}", lib.len(), seeds.len(), seeds.len() - todo.len(), threads,
         tab.ax.iter().map(|v| v.len()).collect::<Vec<_>>(), tab.links.iter().map(|v| v.len()).collect::<Vec<_>>()));
+    // The centre filter (centre.rs), for jobs that use icosahedral recipes. Switches for checking
+    // and measuring it: CENTRE_CHECK=N, CENTRE_KEEPCACHE=1, CENTRE_NOLOG=1, CENTRE_NOEXACT=1, CENTRE_TIME=K,
+    // CENTRE_LOGCAP=N (notes per chain node, 64 bytes each; default 1 << 20).
+    let cenv = |k: &str| std::env::var(k).ok().map_or(0u64, |v| v.parse().unwrap_or_else(|_| panic!("{}={}: not a whole number", k, v)));
+    let (ccheck, ctime, cmode, cexact) = (cenv("CENTRE_CHECK"), cenv("CENTRE_TIME") as u32, if cenv("CENTRE_KEEPCACHE") > 0 { 1u8 } else if cenv("CENTRE_NOLOG") > 0 { 2 } else { 0 }, cenv("CENTRE_NOEXACT") == 0);
+    let ccap = if std::env::var("CENTRE_LOGCAP").is_ok() { cenv("CENTRE_LOGCAP") as usize } else { 1 << 20 };
+    let ctab = if use_centre && minorder <= 60 && tab.pq.iter().any(|x| x.3.len() == 60) { let t = std::time::Instant::now(); let c = centre::Tabs::build(&tab.pq);
+        say(format!("centre filter on (icosahedral recipes), tables in {:.2}s{}{}", t.elapsed().as_secs_f64(), if ccheck > 0 { " [check: nothing is dropped]" } else if ctime > 0 { " [time: nothing is dropped]" } else if cmode == 1 { " [keep-cache]" } else if cmode == 2 { " [no log]" } else { "" }, if cexact { "" } else { " [no exact tests]" }));
+        if ccheck > 0 {
+            let (lines, ok) = c.selftest(&tab.pq);
+            say("centre self-test:".to_string());
+            for l in lines { say(l); }
+            assert!(ok, "centre filter: a table failed its self-test");
+        }
+        Some(c) } else { None };
+    let cacc = Mutex::new((centre::Chk::default(), [0u64; 6]));
     let next = AtomicUsize::new(0);
     let (tests, hits) = (AtomicU64::new(0), AtomicU64::new(0));
     // REV_AXIS=1 hands the search every seed axis the other way round. A check: the axis list
@@ -1447,6 +1654,7 @@ fn main() {
                     if a > 0.0 { inside.1 = inside.1.min(b / a); } else if a < 0.0 { inside.0 = inside.0.max(b / a); }
                 }
                 let mut ctx = Ctx { lib: &lib, ai, screen: (near == 0 || frames) && !partials, partials, tab: &tab, a: si, u, maxdepth: depth, ordered: seeds_only.is_none(), minorder, near, shared: &shared, outdir: &outdir, tests: 0, hits: 0,
+                    cf: centre::State::new(ctab.as_ref(), ccheck, ctime, cmode, cexact, ccap),
                     desc: vec![format!("{}[ax{} f{}]", s.name, s.axes[ai].1, f)], reasons: Default::default(), scratch: Default::default(),
                     pdiv: divisors(s.axes[ai].1).into_iter().filter(|x| *x >= 3).collect(), inside, st: Default::default(),
                     axrot: Vec::new(), maxrad, pruned: 0, join: use_join, sbin: Box::new([false; 65536]), ssym: Box::new([false; 65536]), sdil: Vec::new(), share: use_share, check: std::env::var("SHARE_CHECK").is_ok(), gc: Default::default(), gce: Vec::new(), gcg: Vec::new(), gcent: Vec::new(), gcstab: Vec::new(), gc_np: 1, ex: [0.0; 3], ey: [0.0; 3], pre_ov: 0, pre_q: 0, pend: Vec::new(), bins: Vec::new(), scos: Vec::new(), sqm: Vec::new(), srex: Vec::new(), seed_ov: 0, cand: Vec::new(), suffix: use_suffix, pool: Vec::new(), watch: std::env::var("WATCH").is_ok(), eng: scan::Eng::new(use_eng), ord: Vec::new(), held: Vec::new() };
@@ -1484,6 +1692,8 @@ fn main() {
                 ctx.eng.flush();
                 if ctx.seed_ov > 0 { *ctx.reasons.entry("seed-overlap").or_insert(0) += ctx.seed_ov; }
                 if ctx.pre_ov > 0 { *ctx.reasons.entry("prefix-overlap").or_insert(0) += ctx.pre_ov; }
+                if ctx.cf.dropped > 0 { *ctx.reasons.entry("centre-overlap").or_insert(0) += ctx.cf.dropped; }
+                if ctx.cf.tabs.is_some() { let mut c = cacc.lock().unwrap(); c.0.merge(&ctx.cf.chk); for k in 0..5 { c.1[k] += ctx.cf.stat[k]; } c.1[5] = c.1[5].max(ctx.cf.stat[5]).max(ctx.cf.lkk.len() as u64); }
                 if ctx.pre_q > 0 { *ctx.reasons.entry("prefix-q").or_insert(0) += ctx.pre_q; }
                 if ctx.pruned > 0 { *ctx.reasons.entry("pruned-subtrees").or_insert(0) += ctx.pruned; }
                 if ctx.st.quick_total > 0 { *ctx.reasons.entry("overlap-quick").or_insert(0) += ctx.st.quick_total; }
@@ -1503,6 +1713,15 @@ fn main() {
         G_DONE.store(1, Ordering::Relaxed);
     });
     let sh = shared.lock().unwrap();
+    if ctab.is_some() {
+        let c = cacc.lock().unwrap();
+        if ccheck > 0 {
+            let (lines, tsv) = centre::report(&c.0, ccheck);
+            for l in lines { say(l); }
+            std::fs::write(format!("{}/centre-check.tsv", outdir), tsv.join("\n") + "\n").unwrap();
+        }
+        else if std::env::var("WATCH").is_ok() { say(format!("centre filter: {} icosahedral (candidate, p, q), dropped {}, noted {}, cache entries filled from a note {} ({} searches, {} notes looked at; at most {} notes at one chain node)", c.1[0], sh.reasons.get("centre-overlap").copied().unwrap_or(0), c.1[1], c.1[4], c.1[2], c.1[3], c.1[5])); }
+    }
     say(format!("done {:.1}s tests {} hits {} unique {} reasons {:?}{}", t0.elapsed().as_secs_f64(), tests.load(Ordering::Relaxed), hits.load(Ordering::Relaxed), sh.n, sh.reasons,
         if nold > 0 { " (counts cover this session only; unique is the total)" } else { "" }));
     for l in scan::report() { say(l); }
