@@ -1,0 +1,3111 @@
+config depth=3 any=2 min-group=60 near=0 only=all seeds=all range=None nseeds=1847 max-radius=9 links=struts max-pieces=400
+seed 0
+seed 1
+seed 2
+sig 0	60 29 992 2580 1532 0 0 6.1641 4904.863 136134.17 12xaugmented-dodecahedron+60xaugmented-pentagonal-prism+20xaugmented-tridiminished-icosahedron+12xpentagonal-rotunda+60xpentagonal-antiprism
+sig 1	60 29 972 2520 1492 0 0 6.1641 4828.682 135028.90 12xaugmented-dodecahedron+60xaugmented-pentagonal-prism+12xpentagonal-rotunda+20xtridiminished-icosahedron+60xpentagonal-antiprism
+sig 2	60 29 992 2580 1532 0 0 6.1641 4836.341 132018.49 12xaugmented-dodecahedron+60xaugmented-pentagonal-prism+20xaugmented-tridiminished-icosahedron+12xpentagonal-rotunda+60xpentagonal-antiprism
+sig 3	60 29 972 2520 1492 0 0 6.1641 4760.161 130913.22 12xaugmented-dodecahedron+60xaugmented-pentagonal-prism+12xpentagonal-rotunda+20xtridiminished-icosahedron+60xpentagonal-antiprism
+sig 4	60 29 1052 2820 1712 0 0 6.1641 5206.865 143785.38 12xaugmented-dodecahedron+20xaugmented-tridiminished-icosahedron+60xbiaugmented-pentagonal-prism+12xpentagonal-rotunda+60xpentagonal-antiprism
+sig 5	60 29 1032 2760 1672 0 0 6.1641 5130.685 142680.11 12xaugmented-dodecahedron+60xbiaugmented-pentagonal-prism+12xpentagonal-rotunda+20xtridiminished-icosahedron+60xpentagonal-antiprism
+sig 6	60 29 932 2340 1352 0 0 6.1641 4602.860 128482.97 12xaugmented-dodecahedron+20xaugmented-tridiminished-icosahedron+12xpentagonal-rotunda+60xpentagonal-prism+60xpentagonal-antiprism
+sig 7	60 29 912 2280 1312 0 0 6.1641 4526.680 127377.69 12xaugmented-dodecahedron+12xpentagonal-rotunda+20xtridiminished-icosahedron+60xpentagonal-prism+60xpentagonal-antiprism
+sig 8	60 29 920 2460 1484 0 0 6.1641 4702.559 134424.52 60xaugmented-pentagonal-prism+20xaugmented-tridiminished-icosahedron+12xpentagonal-rotunda+20xtridiminished-icosahedron+60xpentagonal-antiprism
+sig 9	60 29 980 2700 1664 0 0 6.1641 5004.562 142075.73 20xaugmented-tridiminished-icosahedron+60xbiaugmented-pentagonal-prism+12xpentagonal-rotunda+20xtridiminished-icosahedron+60xpentagonal-antiprism
+sig 10	60 29 860 2220 1304 0 0 6.1641 4400.557 126773.31 20xaugmented-tridiminished-icosahedron+12xpentagonal-rotunda+20xtridiminished-icosahedron+60xpentagonal-prism+60xpentagonal-antiprism
+sig 11	60 29 560 1620 1004 0 0 4.6993 1965.862 30492.02 20xaugmented-tridiminished-icosahedron+12xpentagonal-rotunda+20xtridiminished-icosahedron+60xpentagonal-antiprism
+seed 4
+seed 3
+seed 5
+sig 12	60 29 800 2220 1364 0 0 6.1641 4224.972 124963.04 60xaugmented-pentagonal-prism+20xaugmented-tridiminished-icosahedron+12xpentagonal-rotunda+60xpentagonal-antiprism
+sig 13	60 29 980 2520 1484 0 0 6.1641 4814.975 131950.76 60xaugmented-pentagonal-prism+20xaugmented-tridiminished-icosahedron+12xdodecahedron+12xpentagonal-rotunda+60xpentagonal-antiprism
+sig 14	60 29 1040 2700 1604 0 0 6.1641 5153.410 139429.80 60xaugmented-pentagonal-prism+20xaugmented-tridiminished-icosahedron+12xelongated-pentagonal-cupola+12xpentagonal-rotunda+60xpentagonal-antiprism
+sig 15	60 29 1100 2880 1724 0 0 6.1641 5310.822 140513.26 60xaugmented-pentagonal-prism+20xaugmented-tridiminished-icosahedron+12xelongated-pentagonal-gyrobicupola+12xpentagonal-rotunda+60xpentagonal-antiprism
+sig 16	60 29 1160 3000 1784 0 0 6.1641 5417.305 140808.36 60xaugmented-pentagonal-prism+20xaugmented-tridiminished-icosahedron+12xelongated-pentagonal-gyrocupolarotunda+12xpentagonal-rotunda+60xpentagonal-antiprism
+sig 17	60 29 1100 2880 1724 0 0 6.1641 5310.822 140513.26 60xaugmented-pentagonal-prism+20xaugmented-tridiminished-icosahedron+12xelongated-pentagonal-orthobicupola+12xpentagonal-rotunda+60xpentagonal-antiprism
+sig 18	60 29 872 2400 1472 0 0 6.1641 4479.115 128169.42 60xaugmented-pentagonal-prism+20xaugmented-tridiminished-icosahedron+12xelongated-pentagonal-pyramid+12xpentagonal-rotunda+60xpentagonal-antiprism
+sig 19	60 29 1100 3000 1844 0 0 6.1641 5333.268 141212.93 60xaugmented-pentagonal-prism+20xaugmented-tridiminished-icosahedron+12xgyroelongated-pentagonal-bicupola+12xpentagonal-rotunda+60xpentagonal-antiprism
+sig 20	60 29 1100 3000 1844 0 0 6.1641 5333.268 141212.93 60xaugmented-pentagonal-prism+20xaugmented-tridiminished-icosahedron+12xgyroelongated-pentagonal-bicupola~+12xpentagonal-rotunda+60xpentagonal-antiprism
+sig 21	60 29 1040 2820 1724 0 0 6.1641 5168.024 139959.58 60xaugmented-pentagonal-prism+20xaugmented-tridiminished-icosahedron+12xgyroelongated-pentagonal-cupola+12xpentagonal-rotunda+60xpentagonal-antiprism
+sig 22	60 29 1160 3120 1904 0 0 6.1641 5446.323 141562.51 60xaugmented-pentagonal-prism+20xaugmented-tridiminished-icosahedron+12xgyroelongated-pentagonal-cupolarotunda+12xpentagonal-rotunda+60xpentagonal-antiprism
+sig 23	60 29 1160 3120 1904 0 0 6.1641 5446.323 141562.51 60xaugmented-pentagonal-prism+20xaugmented-tridiminished-icosahedron+12xgyroelongated-pentagonal-cupolarotunda~+12xpentagonal-rotunda+60xpentagonal-antiprism
+sig 24	60 29 872 2460 1532 0 0 6.1641 4489.629 128580.09 60xaugmented-pentagonal-prism+20xaugmented-tridiminished-icosahedron+12xgyroelongated-pentagonal-pyramid+12xpentagonal-rotunda+60xpentagonal-antiprism
+sig 25	60 29 1100 2880 1724 0 0 6.1641 5184.434 136507.93 60xaugmented-pentagonal-prism+20xaugmented-tridiminished-icosahedron+12xicosidodecahedron+12xpentagonal-rotunda+60xpentagonal-antiprism
+sig 26	60 29 920 2460 1484 0 0 6.1641 4743.592 134649.99 60xaugmented-pentagonal-prism+20xaugmented-tridiminished-icosahedron+12xpentagonal-cupola+12xpentagonal-rotunda+60xpentagonal-antiprism
+sig 27	60 29 980 2640 1604 0 0 6.1641 4958.644 137412.66 60xaugmented-pentagonal-prism+20xaugmented-tridiminished-icosahedron+12xpentagonal-gyrobicupola+12xpentagonal-rotunda+60xpentagonal-antiprism
+sig 28	60 29 1040 2760 1664 0 0 6.1641 5116.139 138369.38 60xaugmented-pentagonal-prism+20xaugmented-tridiminished-icosahedron+12xpentagonal-gyrocupolarotunda+12xpentagonal-rotunda+60xpentagonal-antiprism
+sig 29	60 29 1040 2760 1664 0 0 6.1641 5070.809 136153.25 60xaugmented-pentagonal-prism+20xaugmented-tridiminished-icosahedron+12xpentagonal-gyrocupolarotunda+12xpentagonal-rotunda+60xpentagonal-antiprism
+sig 30	60 29 980 2640 1604 0 0 6.1641 4958.644 137412.66 60xaugmented-pentagonal-prism+20xaugmented-tridiminished-icosahedron+12xpentagonal-orthobicupola+12xpentagonal-rotunda+60xpentagonal-antiprism
+sig 31	60 29 1100 2880 1724 0 0 6.1641 5184.434 136507.93 60xaugmented-pentagonal-prism+20xaugmented-tridiminished-icosahedron+12xpentagonal-orthobirotunda+12xpentagonal-rotunda+60xpentagonal-antiprism
+sig 32	60 29 1040 2760 1664 0 0 6.1641 5116.139 138369.38 60xaugmented-pentagonal-prism+20xaugmented-tridiminished-icosahedron+12xpentagonal-orthocupolarotunda+12xpentagonal-rotunda+60xpentagonal-antiprism
+sig 33	60 29 1040 2760 1664 0 0 6.1641 5070.809 136153.25 60xaugmented-pentagonal-prism+20xaugmented-tridiminished-icosahedron+12xpentagonal-orthocupolarotunda+12xpentagonal-rotunda+60xpentagonal-antiprism
+sig 34	60 29 980 2580 1544 0 0 6.1641 4904.895 134884.58 60xaugmented-pentagonal-prism+20xaugmented-tridiminished-icosahedron+24xpentagonal-rotunda+60xpentagonal-antiprism
+sig 35	60 29 860 2340 1424 0 0 6.1641 4443.024 127842.97 60xaugmented-pentagonal-prism+20xaugmented-tridiminished-icosahedron+12xpentagonal-rotunda+12xpentagonal-prism+60xpentagonal-antiprism
+sig 36	60 29 860 2400 1484 0 0 6.1641 4451.746 128202.56 60xaugmented-pentagonal-prism+20xaugmented-tridiminished-icosahedron+12xpentagonal-rotunda+72xpentagonal-antiprism
+sig 37	60 29 800 2220 1364 0 0 6.1641 4293.493 129078.72 60xaugmented-pentagonal-prism+20xaugmented-tridiminished-icosahedron+12xpentagonal-rotunda+60xpentagonal-antiprism
+sig 38	60 29 980 2520 1484 0 0 6.1641 4883.497 136066.44 60xaugmented-pentagonal-prism+20xaugmented-tridiminished-icosahedron+12xdodecahedron+12xpentagonal-rotunda+60xpentagonal-antiprism
+sig 39	60 29 1040 2700 1604 0 0 6.1641 5221.932 143545.49 60xaugmented-pentagonal-prism+20xaugmented-tridiminished-icosahedron+12xelongated-pentagonal-cupola+12xpentagonal-rotunda+60xpentagonal-antiprism
+sig 40	60 29 1100 2880 1724 0 0 6.1641 5379.344 144628.94 60xaugmented-pentagonal-prism+20xaugmented-tridiminished-icosahedron+12xelongated-pentagonal-gyrobicupola+12xpentagonal-rotunda+60xpentagonal-antiprism
+sig 41	60 29 1160 3000 1784 0 0 6.1641 5485.827 144924.04 60xaugmented-pentagonal-prism+20xaugmented-tridiminished-icosahedron+12xelongated-pentagonal-gyrocupolarotunda+12xpentagonal-rotunda+60xpentagonal-antiprism
+sig 42	60 29 1100 2880 1724 0 0 6.1641 5379.344 144628.94 60xaugmented-pentagonal-prism+20xaugmented-tridiminished-icosahedron+12xelongated-pentagonal-orthobicupola+12xpentagonal-rotunda+60xpentagonal-antiprism
+sig 43	60 29 872 2400 1472 0 0 6.1641 4547.636 132285.10 60xaugmented-pentagonal-prism+20xaugmented-tridiminished-icosahedron+12xelongated-pentagonal-pyramid+12xpentagonal-rotunda+60xpentagonal-antiprism
+sig 44	60 29 1100 3000 1844 0 0 6.1641 5401.789 145328.61 60xaugmented-pentagonal-prism+20xaugmented-tridiminished-icosahedron+12xgyroelongated-pentagonal-bicupola+12xpentagonal-rotunda+60xpentagonal-antiprism
+sig 45	60 29 1100 3000 1844 0 0 6.1641 5401.789 145328.61 60xaugmented-pentagonal-prism+20xaugmented-tridiminished-icosahedron+12xgyroelongated-pentagonal-bicupola~+12xpentagonal-rotunda+60xpentagonal-antiprism
+sig 46	60 29 1040 2820 1724 0 0 6.1641 5236.545 144075.26 60xaugmented-pentagonal-prism+20xaugmented-tridiminished-icosahedron+12xgyroelongated-pentagonal-cupola+12xpentagonal-rotunda+60xpentagonal-antiprism
+sig 47	60 29 1160 3120 1904 0 0 6.1641 5514.844 145678.19 60xaugmented-pentagonal-prism+20xaugmented-tridiminished-icosahedron+12xgyroelongated-pentagonal-cupolarotunda+12xpentagonal-rotunda+60xpentagonal-antiprism
+sig 48	60 29 1160 3120 1904 0 0 6.1641 5514.844 145678.19 60xaugmented-pentagonal-prism+20xaugmented-tridiminished-icosahedron+12xgyroelongated-pentagonal-cupolarotunda~+12xpentagonal-rotunda+60xpentagonal-antiprism
+sig 49	60 29 872 2460 1532 0 0 6.1641 4558.150 132695.77 60xaugmented-pentagonal-prism+20xaugmented-tridiminished-icosahedron+12xgyroelongated-pentagonal-pyramid+12xpentagonal-rotunda+60xpentagonal-antiprism
+sig 50	60 29 1100 2880 1724 0 0 6.1641 5252.955 140623.62 60xaugmented-pentagonal-prism+20xaugmented-tridiminished-icosahedron+12xicosidodecahedron+12xpentagonal-rotunda+60xpentagonal-antiprism
+sig 51	60 29 920 2460 1484 0 0 6.1641 4812.114 138765.68 60xaugmented-pentagonal-prism+20xaugmented-tridiminished-icosahedron+12xpentagonal-cupola+12xpentagonal-rotunda+60xpentagonal-antiprism
+sig 52	60 29 980 2640 1604 0 0 6.1641 5027.166 141528.35 60xaugmented-pentagonal-prism+20xaugmented-tridiminished-icosahedron+12xpentagonal-gyrobicupola+12xpentagonal-rotunda+60xpentagonal-antiprism
+sig 53	60 29 1040 2760 1664 0 0 6.1641 5184.661 142485.07 60xaugmented-pentagonal-prism+20xaugmented-tridiminished-icosahedron+12xpentagonal-gyrocupolarotunda+12xpentagonal-rotunda+60xpentagonal-antiprism
+sig 54	60 29 1040 2760 1664 0 0 6.1641 5139.330 140268.93 60xaugmented-pentagonal-prism+20xaugmented-tridiminished-icosahedron+12xpentagonal-gyrocupolarotunda+12xpentagonal-rotunda+60xpentagonal-antiprism
+sig 55	60 29 980 2640 1604 0 0 6.1641 5027.166 141528.35 60xaugmented-pentagonal-prism+20xaugmented-tridiminished-icosahedron+12xpentagonal-orthobicupola+12xpentagonal-rotunda+60xpentagonal-antiprism
+sig 56	60 29 1100 2880 1724 0 0 6.1641 5252.955 140623.62 60xaugmented-pentagonal-prism+20xaugmented-tridiminished-icosahedron+12xpentagonal-orthobirotunda+12xpentagonal-rotunda+60xpentagonal-antiprism
+sig 57	60 29 1040 2760 1664 0 0 6.1641 5184.661 142485.07 60xaugmented-pentagonal-prism+20xaugmented-tridiminished-icosahedron+12xpentagonal-orthocupolarotunda+12xpentagonal-rotunda+60xpentagonal-antiprism
+sig 58	60 29 1040 2760 1664 0 0 6.1641 5139.330 140268.93 60xaugmented-pentagonal-prism+20xaugmented-tridiminished-icosahedron+12xpentagonal-orthocupolarotunda+12xpentagonal-rotunda+60xpentagonal-antiprism
+sig 59	60 29 980 2580 1544 0 0 6.1641 4973.416 139000.27 60xaugmented-pentagonal-prism+20xaugmented-tridiminished-icosahedron+24xpentagonal-rotunda+60xpentagonal-antiprism
+sig 60	60 29 860 2340 1424 0 0 6.1641 4511.546 131958.66 60xaugmented-pentagonal-prism+20xaugmented-tridiminished-icosahedron+12xpentagonal-rotunda+12xpentagonal-prism+60xpentagonal-antiprism
+sig 61	60 29 860 2400 1484 0 0 6.1641 4520.268 132318.24 60xaugmented-pentagonal-prism+20xaugmented-tridiminished-icosahedron+12xpentagonal-rotunda+72xpentagonal-antiprism
+sig 62	60 29 860 2460 1544 0 0 6.1641 4595.496 136729.93 20xaugmented-tridiminished-icosahedron+60xbiaugmented-pentagonal-prism+12xpentagonal-rotunda+60xpentagonal-antiprism
+sig 63	60 29 1040 2760 1664 0 0 6.1641 5185.499 143717.65 20xaugmented-tridiminished-icosahedron+60xbiaugmented-pentagonal-prism+12xdodecahedron+12xpentagonal-rotunda+60xpentagonal-antiprism
+sig 64	60 29 1100 2940 1784 0 0 6.1641 5523.934 151196.69 20xaugmented-tridiminished-icosahedron+60xbiaugmented-pentagonal-prism+12xelongated-pentagonal-cupola+12xpentagonal-rotunda+60xpentagonal-antiprism
+sig 65	60 29 1160 3120 1904 0 0 6.1641 5681.346 152280.15 20xaugmented-tridiminished-icosahedron+60xbiaugmented-pentagonal-prism+12xelongated-pentagonal-gyrobicupola+12xpentagonal-rotunda+60xpentagonal-antiprism
+sig 66	60 29 1220 3240 1964 0 0 6.1641 5787.830 152575.25 20xaugmented-tridiminished-icosahedron+60xbiaugmented-pentagonal-prism+12xelongated-pentagonal-gyrocupolarotunda+12xpentagonal-rotunda+60xpentagonal-antiprism
+sig 67	60 29 1160 3120 1904 0 0 6.1641 5681.346 152280.15 20xaugmented-tridiminished-icosahedron+60xbiaugmented-pentagonal-prism+12xelongated-pentagonal-orthobicupola+12xpentagonal-rotunda+60xpentagonal-antiprism
+sig 68	60 29 932 2640 1652 0 0 6.1641 4849.639 139936.31 20xaugmented-tridiminished-icosahedron+60xbiaugmented-pentagonal-prism+12xelongated-pentagonal-pyramid+12xpentagonal-rotunda+60xpentagonal-antiprism
+sig 69	60 29 1160 3240 2024 0 0 6.1641 5703.792 152979.82 20xaugmented-tridiminished-icosahedron+60xbiaugmented-pentagonal-prism+12xgyroelongated-pentagonal-bicupola+12xpentagonal-rotunda+60xpentagonal-antiprism
+sig 70	60 29 1160 3240 2024 0 0 6.1641 5703.792 152979.82 20xaugmented-tridiminished-icosahedron+60xbiaugmented-pentagonal-prism+12xgyroelongated-pentagonal-bicupola~+12xpentagonal-rotunda+60xpentagonal-antiprism
+sig 71	60 29 1100 3060 1904 0 0 6.1641 5538.548 151726.47 20xaugmented-tridiminished-icosahedron+60xbiaugmented-pentagonal-prism+12xgyroelongated-pentagonal-cupola+12xpentagonal-rotunda+60xpentagonal-antiprism
+sig 72	60 29 1220 3360 2084 0 0 6.1641 5816.847 153329.40 20xaugmented-tridiminished-icosahedron+60xbiaugmented-pentagonal-prism+12xgyroelongated-pentagonal-cupolarotunda+12xpentagonal-rotunda+60xpentagonal-antiprism
+sig 73	60 29 1220 3360 2084 0 0 6.1641 5816.847 153329.40 20xaugmented-tridiminished-icosahedron+60xbiaugmented-pentagonal-prism+12xgyroelongated-pentagonal-cupolarotunda~+12xpentagonal-rotunda+60xpentagonal-antiprism
+sig 74	60 29 932 2700 1712 0 0 6.1641 4860.153 140346.98 20xaugmented-tridiminished-icosahedron+60xbiaugmented-pentagonal-prism+12xgyroelongated-pentagonal-pyramid+12xpentagonal-rotunda+60xpentagonal-antiprism
+sig 75	60 29 1160 3120 1904 0 0 6.1641 5554.958 148274.82 20xaugmented-tridiminished-icosahedron+60xbiaugmented-pentagonal-prism+12xicosidodecahedron+12xpentagonal-rotunda+60xpentagonal-antiprism
+sig 76	60 29 980 2700 1664 0 0 6.1641 5114.116 146416.88 20xaugmented-tridiminished-icosahedron+60xbiaugmented-pentagonal-prism+12xpentagonal-cupola+12xpentagonal-rotunda+60xpentagonal-antiprism
+sig 77	60 29 1040 2880 1784 0 0 6.1641 5329.169 149179.55 20xaugmented-tridiminished-icosahedron+60xbiaugmented-pentagonal-prism+12xpentagonal-gyrobicupola+12xpentagonal-rotunda+60xpentagonal-antiprism
+sig 78	60 29 1100 3000 1844 0 0 6.1641 5486.663 150136.28 20xaugmented-tridiminished-icosahedron+60xbiaugmented-pentagonal-prism+12xpentagonal-gyrocupolarotunda+12xpentagonal-rotunda+60xpentagonal-antiprism
+sig 79	60 29 1100 3000 1844 0 0 6.1641 5441.333 147920.14 20xaugmented-tridiminished-icosahedron+60xbiaugmented-pentagonal-prism+12xpentagonal-gyrocupolarotunda+12xpentagonal-rotunda+60xpentagonal-antiprism
+sig 80	60 29 1040 2880 1784 0 0 6.1641 5329.169 149179.55 20xaugmented-tridiminished-icosahedron+60xbiaugmented-pentagonal-prism+12xpentagonal-orthobicupola+12xpentagonal-rotunda+60xpentagonal-antiprism
+sig 81	60 29 1160 3120 1904 0 0 6.1641 5554.958 148274.82 20xaugmented-tridiminished-icosahedron+60xbiaugmented-pentagonal-prism+12xpentagonal-orthobirotunda+12xpentagonal-rotunda+60xpentagonal-antiprism
+sig 82	60 29 1100 3000 1844 0 0 6.1641 5486.663 150136.28 20xaugmented-tridiminished-icosahedron+60xbiaugmented-pentagonal-prism+12xpentagonal-orthocupolarotunda+12xpentagonal-rotunda+60xpentagonal-antiprism
+sig 83	60 29 1100 3000 1844 0 0 6.1641 5441.333 147920.14 20xaugmented-tridiminished-icosahedron+60xbiaugmented-pentagonal-prism+12xpentagonal-orthocupolarotunda+12xpentagonal-rotunda+60xpentagonal-antiprism
+sig 84	60 29 1040 2820 1724 0 0 6.1641 5275.419 146651.47 20xaugmented-tridiminished-icosahedron+60xbiaugmented-pentagonal-prism+24xpentagonal-rotunda+60xpentagonal-antiprism
+sig 85	60 29 920 2580 1604 0 0 6.1641 4813.548 139609.86 20xaugmented-tridiminished-icosahedron+60xbiaugmented-pentagonal-prism+12xpentagonal-rotunda+12xpentagonal-prism+60xpentagonal-antiprism
+sig 86	60 29 920 2640 1664 0 0 6.1641 4822.270 139969.45 20xaugmented-tridiminished-icosahedron+60xbiaugmented-pentagonal-prism+12xpentagonal-rotunda+72xpentagonal-antiprism
+seed 6
+seed 8
+seed 9
+seed 10
+seed 11
+seed 12
+seed 13
+seed 14
+sig 87	60 29 740 1980 1184 0 0 6.1641 3991.490 121427.51 20xaugmented-tridiminished-icosahedron+12xpentagonal-rotunda+60xpentagonal-prism+60xpentagonal-antiprism
+sig 88	60 29 920 2280 1304 0 0 6.1641 4581.494 128415.23 20xaugmented-tridiminished-icosahedron+12xdodecahedron+12xpentagonal-rotunda+60xpentagonal-prism+60xpentagonal-antiprism
+sig 89	60 29 980 2460 1424 0 0 6.1641 4919.929 135894.28 20xaugmented-tridiminished-icosahedron+12xelongated-pentagonal-cupola+12xpentagonal-rotunda+60xpentagonal-prism+60xpentagonal-antiprism
+sig 90	60 29 1040 2640 1544 0 0 6.1641 5077.341 136977.73 20xaugmented-tridiminished-icosahedron+12xelongated-pentagonal-gyrobicupola+12xpentagonal-rotunda+60xpentagonal-prism+60xpentagonal-antiprism
+sig 91	60 29 1100 2760 1604 0 0 6.1641 5183.824 137272.83 20xaugmented-tridiminished-icosahedron+12xelongated-pentagonal-gyrocupolarotunda+12xpentagonal-rotunda+60xpentagonal-prism+60xpentagonal-antiprism
+sig 92	60 29 1040 2640 1544 0 0 6.1641 5077.341 136977.73 20xaugmented-tridiminished-icosahedron+12xelongated-pentagonal-orthobicupola+12xpentagonal-rotunda+60xpentagonal-prism+60xpentagonal-antiprism
+sig 93	60 29 812 2160 1292 0 0 6.1641 4245.633 124633.89 20xaugmented-tridiminished-icosahedron+12xelongated-pentagonal-pyramid+12xpentagonal-rotunda+60xpentagonal-prism+60xpentagonal-antiprism
+sig 94	60 29 1040 2760 1664 0 0 6.1641 5099.786 137677.41 20xaugmented-tridiminished-icosahedron+12xgyroelongated-pentagonal-bicupola+12xpentagonal-rotunda+60xpentagonal-prism+60xpentagonal-antiprism
+sig 95	60 29 1040 2760 1664 0 0 6.1641 5099.786 137677.41 20xaugmented-tridiminished-icosahedron+12xgyroelongated-pentagonal-bicupola~+12xpentagonal-rotunda+60xpentagonal-prism+60xpentagonal-antiprism
+sig 96	60 29 980 2580 1544 0 0 6.1641 4934.543 136424.06 20xaugmented-tridiminished-icosahedron+12xgyroelongated-pentagonal-cupola+12xpentagonal-rotunda+60xpentagonal-prism+60xpentagonal-antiprism
+sig 97	60 29 1100 2880 1724 0 0 6.1641 5212.841 138026.98 20xaugmented-tridiminished-icosahedron+12xgyroelongated-pentagonal-cupolarotunda+12xpentagonal-rotunda+60xpentagonal-prism+60xpentagonal-antiprism
+sig 98	60 29 1100 2880 1724 0 0 6.1641 5212.841 138026.98 20xaugmented-tridiminished-icosahedron+12xgyroelongated-pentagonal-cupolarotunda~+12xpentagonal-rotunda+60xpentagonal-prism+60xpentagonal-antiprism
+sig 99	60 29 812 2220 1352 0 0 6.1641 4256.147 125044.57 20xaugmented-tridiminished-icosahedron+12xgyroelongated-pentagonal-pyramid+12xpentagonal-rotunda+60xpentagonal-prism+60xpentagonal-antiprism
+sig 100	60 29 1040 2640 1544 0 0 6.1641 4950.953 132972.41 20xaugmented-tridiminished-icosahedron+12xicosidodecahedron+12xpentagonal-rotunda+60xpentagonal-prism+60xpentagonal-antiprism
+sig 101	60 29 860 2220 1304 0 0 6.1641 4510.111 131114.47 20xaugmented-tridiminished-icosahedron+12xpentagonal-cupola+12xpentagonal-rotunda+60xpentagonal-prism+60xpentagonal-antiprism
+sig 102	60 29 920 2400 1424 0 0 6.1641 4725.163 133877.14 20xaugmented-tridiminished-icosahedron+12xpentagonal-gyrobicupola+12xpentagonal-rotunda+60xpentagonal-prism+60xpentagonal-antiprism
+sig 103	60 29 980 2520 1484 0 0 6.1641 4882.658 134833.86 20xaugmented-tridiminished-icosahedron+12xpentagonal-gyrocupolarotunda+12xpentagonal-rotunda+60xpentagonal-prism+60xpentagonal-antiprism
+sig 104	60 29 980 2520 1484 0 0 6.1641 4837.328 132617.73 20xaugmented-tridiminished-icosahedron+12xpentagonal-gyrocupolarotunda+12xpentagonal-rotunda+60xpentagonal-prism+60xpentagonal-antiprism
+sig 105	60 29 920 2400 1424 0 0 6.1641 4725.163 133877.14 20xaugmented-tridiminished-icosahedron+12xpentagonal-orthobicupola+12xpentagonal-rotunda+60xpentagonal-prism+60xpentagonal-antiprism
+sig 106	60 29 1040 2640 1544 0 0 6.1641 4950.953 132972.41 20xaugmented-tridiminished-icosahedron+12xpentagonal-orthobirotunda+12xpentagonal-rotunda+60xpentagonal-prism+60xpentagonal-antiprism
+sig 107	60 29 980 2520 1484 0 0 6.1641 4882.658 134833.86 20xaugmented-tridiminished-icosahedron+12xpentagonal-orthocupolarotunda+12xpentagonal-rotunda+60xpentagonal-prism+60xpentagonal-antiprism
+sig 108	60 29 980 2520 1484 0 0 6.1641 4837.328 132617.73 20xaugmented-tridiminished-icosahedron+12xpentagonal-orthocupolarotunda+12xpentagonal-rotunda+60xpentagonal-prism+60xpentagonal-antiprism
+sig 109	60 29 920 2340 1364 0 0 6.1641 4671.414 131349.06 20xaugmented-tridiminished-icosahedron+24xpentagonal-rotunda+60xpentagonal-prism+60xpentagonal-antiprism
+sig 110	60 29 800 2100 1244 0 0 6.1641 4209.543 124307.45 20xaugmented-tridiminished-icosahedron+12xpentagonal-rotunda+72xpentagonal-prism+60xpentagonal-antiprism
+sig 111	60 29 800 2160 1304 0 0 6.1641 4218.265 124667.03 20xaugmented-tridiminished-icosahedron+12xpentagonal-rotunda+60xpentagonal-prism+72xpentagonal-antiprism
+sig 112	60 29 440 1380 884 0 0 4.6993 1727.397 29187.05 20xaugmented-tridiminished-icosahedron+12xpentagonal-rotunda+60xpentagonal-antiprism
+sig 113	60 29 512 1560 992 0 0 4.6993 1869.809 29771.45 20xaugmented-tridiminished-icosahedron+12xelongated-pentagonal-pyramid+12xpentagonal-rotunda+60xpentagonal-antiprism
+sig 114	60 29 512 1620 1052 0 0 4.6993 1879.840 29898.80 20xaugmented-tridiminished-icosahedron+12xgyroelongated-pentagonal-pyramid+12xpentagonal-rotunda+60xpentagonal-antiprism
+sig 115	60 29 500 1500 944 0 0 4.6993 1853.135 29739.26 20xaugmented-tridiminished-icosahedron+12xpentagonal-rotunda+12xpentagonal-prism+60xpentagonal-antiprism
+sig 116	60 29 500 1560 1004 0 0 4.6993 1861.374 29855.07 20xaugmented-tridiminished-icosahedron+12xpentagonal-rotunda+72xpentagonal-antiprism
+sig 117	60 29 512 1560 992 0 0 4.6993 1869.809 29771.45 20xaugmented-tridiminished-icosahedron+12xpentagonal-pyramid+12xpentagonal-rotunda+12xpentagonal-prism+60xpentagonal-antiprism
+sig 118	60 29 572 1800 1172 0 0 4.6993 1958.570 30054.40 20xaugmented-tridiminished-icosahedron+12xgyroelongated-pentagonal-pyramid+12xpentagonal-rotunda+72xpentagonal-antiprism
+sig 119	60 29 512 1620 1052 0 0 4.6993 1879.840 29898.80 20xaugmented-tridiminished-icosahedron+12xpentagonal-pyramid+12xpentagonal-rotunda+72xpentagonal-antiprism
+sig 120	60 29 560 1740 1124 0 0 4.6993 1950.312 30050.49 20xaugmented-tridiminished-icosahedron+12xpentagonal-rotunda+84xpentagonal-antiprism
+seed 7
+seed 15
+seed 17
+seed 16
+seed 19
+seed 20
+seed 18
+seed 22
+seed 21
+seed 24
+seed 23
+seed 25
+seed 26
+sig 121	60 29 1020 2640 1564 0 0 6.1641 4901.304 132094.90 60xaugmented-pentagonal-prism+20xaugmented-truncated-tetrahedron+12xpentagonal-rotunda+20xtridiminished-icosahedron+60xpentagonal-antiprism
+sig 122	60 29 1020 2640 1564 0 0 6.1641 4969.825 136210.58 60xaugmented-pentagonal-prism+20xaugmented-truncated-tetrahedron+12xpentagonal-rotunda+20xtridiminished-icosahedron+60xpentagonal-antiprism
+sig 123	60 29 1080 2880 1744 0 0 6.1641 5271.828 143861.79 20xaugmented-truncated-tetrahedron+60xbiaugmented-pentagonal-prism+12xpentagonal-rotunda+20xtridiminished-icosahedron+60xpentagonal-antiprism
+sig 124	60 29 960 2400 1384 0 0 6.1641 4667.823 128559.38 20xaugmented-truncated-tetrahedron+12xpentagonal-rotunda+20xtridiminished-icosahedron+60xpentagonal-prism+60xpentagonal-antiprism
+sig 125	60 29 1020 2640 1564 0 0 6.1641 5017.418 137967.09 60xaugmented-pentagonal-prism+20xaugmented-truncated-tetrahedron+12xpentagonal-rotunda+20xtridiminished-icosahedron+60xpentagonal-antiprism
+sig 126	60 29 1080 2880 1744 0 0 6.1641 5319.420 145618.30 20xaugmented-truncated-tetrahedron+60xbiaugmented-pentagonal-prism+12xpentagonal-rotunda+20xtridiminished-icosahedron+60xpentagonal-antiprism
+sig 127	60 29 960 2400 1384 0 0 6.1641 4715.415 130315.89 20xaugmented-truncated-tetrahedron+12xpentagonal-rotunda+20xtridiminished-icosahedron+60xpentagonal-prism+60xpentagonal-antiprism
+seed 27
+seed 28
+seed 30
+seed 31
+seed 32
+seed 33
+seed 34
+seed 35
+seed 36
+seed 37
+seed 29
+seed 38
+seed 40
+seed 41
+seed 42
+seed 43
+seed 39
+seed 44
+sig 128	60 29 960 2580 1564 0 0 6.1641 4872.747 137000.91 60xaugmented-pentagonal-prism+20xcuboctahedron+12xpentagonal-rotunda+20xtridiminished-icosahedron+60xpentagonal-antiprism
+sig 129	60 29 1020 2820 1744 0 0 6.1641 5174.750 144652.12 60xbiaugmented-pentagonal-prism+20xcuboctahedron+12xpentagonal-rotunda+20xtridiminished-icosahedron+60xpentagonal-antiprism
+sig 130	60 29 900 2340 1384 0 0 6.1641 4570.744 129349.70 20xcuboctahedron+12xpentagonal-rotunda+20xtridiminished-icosahedron+60xpentagonal-prism+60xpentagonal-antiprism
+sig 131	60 29 600 1740 1084 0 0 4.6993 2083.080 31157.88 20xcuboctahedron+12xpentagonal-rotunda+20xtridiminished-icosahedron+60xpentagonal-antiprism
+seed 46
+seed 45
+seed 48
+seed 49
+seed 50
+seed 51
+seed 52
+seed 53
+seed 54
+seed 55
+seed 56
+seed 57
+seed 47
+seed 59
+seed 58
+seed 60
+seed 61
+seed 69
+seed 62
+seed 65
+seed 63
+seed 66
+seed 74
+seed 64
+seed 67
+seed 68
+seed 78
+seed 77
+seed 70
+seed 71
+seed 80
+seed 75
+seed 76
+seed 81
+seed 72
+seed 83
+seed 85
+seed 87
+seed 79
+seed 73
+seed 89
+seed 91
+seed 93
+seed 86
+seed 82
+seed 84
+seed 88
+seed 95
+seed 90
+seed 97
+seed 92
+seed 99
+seed 102
+seed 94
+seed 96
+seed 104
+seed 106
+seed 111
+seed 112
+seed 108
+seed 110
+seed 113
+seed 116
+seed 107
+seed 103
+seed 101
+seed 105
+seed 109
+seed 100
+seed 98
+seed 120
+seed 123
+seed 118
+seed 119
+seed 128
+seed 129
+seed 125
+seed 121
+seed 114
+seed 115
+seed 127
+seed 131
+seed 124
+seed 126
+seed 132
+seed 133
+seed 138
+seed 137
+seed 136
+seed 142
+seed 130
+seed 122
+seed 117
+seed 134
+seed 139
+seed 140
+seed 135
+seed 149
+seed 144
+seed 145
+seed 148
+seed 151
+seed 147
+seed 143
+seed 157
+seed 146
+seed 158
+seed 152
+seed 153
+seed 141
+seed 150
+seed 160
+seed 156
+seed 167
+seed 168
+seed 169
+seed 170
+seed 171
+seed 172
+seed 173
+seed 174
+seed 175
+seed 176
+seed 177
+seed 178
+seed 179
+seed 180
+seed 181
+seed 182
+seed 154
+seed 162
+seed 163
+seed 166
+seed 155
+seed 165
+seed 185
+seed 183
+seed 189
+seed 161
+seed 188
+seed 186
+seed 187
+seed 184
+seed 191
+seed 192
+seed 195
+seed 193
+seed 164
+seed 196
+seed 159
+seed 190
+seed 200
+seed 197
+seed 194
+seed 198
+seed 203
+seed 205
+seed 208
+seed 201
+seed 211
+seed 199
+seed 202
+seed 204
+seed 217
+seed 212
+seed 216
+seed 206
+seed 214
+seed 209
+seed 219
+seed 218
+seed 207
+seed 213
+seed 224
+seed 210
+seed 222
+seed 223
+seed 221
+seed 226
+seed 215
+seed 228
+seed 229
+seed 232
+seed 234
+seed 235
+seed 238
+seed 239
+seed 231
+seed 227
+seed 240
+seed 237
+seed 241
+seed 243
+seed 233
+seed 230
+seed 220
+seed 242
+seed 247
+seed 236
+seed 249
+seed 225
+seed 246
+seed 250
+seed 251
+seed 253
+seed 252
+seed 245
+seed 258
+congruent 329 327
+seed 329
+congruent 330 328
+seed 330
+congruent 331 324
+seed 331
+congruent 332 323
+seed 332
+congruent 333 325
+seed 333
+congruent 334 326
+seed 334
+congruent 335 328
+seed 335
+congruent 336 327
+seed 336
+congruent 337 328
+seed 337
+congruent 338 327
+seed 338
+congruent 339 324
+seed 339
+congruent 340 325
+seed 340
+congruent 341 326
+seed 341
+congruent 342 323
+seed 342
+congruent 343 327
+seed 343
+congruent 344 328
+seed 344
+congruent 345 328
+seed 345
+congruent 346 327
+seed 346
+congruent 347 324
+seed 347
+congruent 348 326
+seed 348
+congruent 349 325
+seed 349
+congruent 350 323
+seed 350
+congruent 351 326
+seed 351
+congruent 352 324
+seed 352
+congruent 353 323
+seed 353
+congruent 354 325
+seed 354
+congruent 355 326
+seed 355
+congruent 356 325
+seed 356
+congruent 357 324
+seed 357
+congruent 358 323
+seed 358
+congruent 359 325
+seed 359
+congruent 360 324
+seed 360
+congruent 361 326
+seed 361
+congruent 362 323
+seed 362
+congruent 363 325
+seed 363
+congruent 364 326
+seed 364
+congruent 365 324
+seed 365
+congruent 366 323
+seed 366
+congruent 367 326
+seed 367
+congruent 368 325
+seed 368
+congruent 369 324
+seed 369
+congruent 370 323
+seed 370
+congruent 371 325
+seed 371
+congruent 372 324
+seed 372
+congruent 373 326
+seed 373
+congruent 374 323
+seed 374
+congruent 385 381
+seed 385
+congruent 386 382
+seed 386
+congruent 387 384
+seed 387
+congruent 388 383
+seed 388
+congruent 389 381
+seed 389
+congruent 390 382
+seed 390
+congruent 391 384
+seed 391
+congruent 392 383
+seed 392
+congruent 393 376
+seed 393
+congruent 394 375
+seed 394
+congruent 395 377
+seed 395
+congruent 396 378
+seed 396
+congruent 397 379
+seed 397
+congruent 398 380
+seed 398
+congruent 399 382
+seed 399
+congruent 400 381
+seed 400
+congruent 401 384
+seed 401
+congruent 402 383
+seed 402
+congruent 403 382
+seed 403
+congruent 404 381
+seed 404
+congruent 405 384
+seed 405
+congruent 406 383
+seed 406
+congruent 407 376
+seed 407
+congruent 408 378
+seed 408
+congruent 409 375
+seed 409
+congruent 410 377
+seed 410
+congruent 411 380
+seed 411
+congruent 412 379
+seed 412
+congruent 413 382
+seed 413
+congruent 414 381
+seed 414
+congruent 415 384
+seed 415
+congruent 416 383
+seed 416
+congruent 417 376
+seed 417
+congruent 418 377
+seed 418
+congruent 419 378
+seed 419
+congruent 420 375
+seed 420
+congruent 421 379
+seed 421
+congruent 422 380
+seed 422
+congruent 423 377
+seed 423
+congruent 424 378
+seed 424
+congruent 425 376
+seed 425
+congruent 426 375
+seed 426
+congruent 427 379
+seed 427
+congruent 428 380
+seed 428
+congruent 429 377
+seed 429
+congruent 430 376
+seed 430
+congruent 431 378
+seed 431
+congruent 432 375
+seed 432
+congruent 433 380
+seed 433
+congruent 434 379
+seed 434
+congruent 435 378
+seed 435
+congruent 436 376
+seed 436
+congruent 437 377
+seed 437
+congruent 438 375
+seed 438
+congruent 439 379
+seed 439
+congruent 440 380
+seed 440
+congruent 441 378
+seed 441
+congruent 442 377
+seed 442
+congruent 443 376
+seed 443
+congruent 444 375
+seed 444
+congruent 445 380
+seed 445
+congruent 446 379
+seed 446
+congruent 447 378
+seed 447
+congruent 448 377
+seed 448
+congruent 449 376
+seed 449
+congruent 450 375
+seed 450
+congruent 451 380
+seed 451
+congruent 452 379
+seed 452
+congruent 453 377
+seed 453
+congruent 454 376
+seed 454
+congruent 455 378
+seed 455
+congruent 456 375
+seed 456
+congruent 457 380
+seed 457
+congruent 458 379
+seed 458
+congruent 462 461
+seed 462
+congruent 463 460
+seed 463
+congruent 464 459
+seed 464
+congruent 465 460
+seed 465
+congruent 466 459
+seed 466
+congruent 467 461
+seed 467
+congruent 468 460
+seed 468
+congruent 469 459
+seed 469
+congruent 560 552
+seed 560
+congruent 561 553
+seed 561
+congruent 562 554
+seed 562
+congruent 563 555
+seed 563
+congruent 564 557
+seed 564
+congruent 565 556
+seed 565
+congruent 566 559
+seed 566
+congruent 567 558
+seed 567
+congruent 568 552
+seed 568
+congruent 569 553
+seed 569
+congruent 570 555
+seed 570
+congruent 571 554
+seed 571
+congruent 572 556
+seed 572
+congruent 573 557
+seed 573
+congruent 574 559
+seed 574
+congruent 575 558
+seed 575
+congruent 576 553
+seed 576
+congruent 577 552
+seed 577
+congruent 578 556
+seed 578
+congruent 579 555
+seed 579
+congruent 580 557
+seed 580
+congruent 581 554
+seed 581
+congruent 582 559
+seed 582
+congruent 583 558
+seed 583
+congruent 584 541
+seed 584
+congruent 585 540
+seed 585
+congruent 586 543
+seed 586
+congruent 587 542
+seed 587
+congruent 588 544
+seed 588
+congruent 589 546
+seed 589
+congruent 590 545
+seed 590
+congruent 591 547
+seed 591
+congruent 592 549
+seed 592
+congruent 593 548
+seed 593
+congruent 594 550
+seed 594
+congruent 595 551
+seed 595
+congruent 596 541
+seed 596
+congruent 597 542
+seed 597
+congruent 598 540
+seed 598
+congruent 599 543
+seed 599
+congruent 600 545
+seed 600
+congruent 601 544
+seed 601
+congruent 602 547
+seed 602
+congruent 603 546
+seed 603
+congruent 604 548
+seed 604
+congruent 605 549
+seed 605
+congruent 606 550
+seed 606
+congruent 607 551
+seed 607
+congruent 608 553
+seed 608
+congruent 609 552
+seed 609
+congruent 610 555
+seed 610
+congruent 611 557
+seed 611
+congruent 612 554
+seed 612
+congruent 613 556
+seed 613
+congruent 614 559
+seed 614
+congruent 615 558
+seed 615
+congruent 616 553
+seed 616
+congruent 617 552
+seed 617
+congruent 618 557
+seed 618
+congruent 619 556
+seed 619
+congruent 620 555
+seed 620
+congruent 621 554
+seed 621
+congruent 622 559
+seed 622
+congruent 623 558
+seed 623
+congruent 624 541
+seed 624
+congruent 625 543
+seed 625
+congruent 626 542
+seed 626
+congruent 627 540
+seed 627
+congruent 628 546
+seed 628
+congruent 629 545
+seed 629
+congruent 630 549
+seed 630
+congruent 631 544
+seed 631
+congruent 632 548
+seed 632
+congruent 633 547
+seed 633
+congruent 634 551
+seed 634
+congruent 635 550
+seed 635
+congruent 636 542
+seed 636
+congruent 637 543
+seed 637
+congruent 638 541
+seed 638
+congruent 639 540
+seed 639
+congruent 640 547
+seed 640
+congruent 641 545
+seed 641
+congruent 642 546
+seed 642
+congruent 643 548
+seed 643
+congruent 644 544
+seed 644
+congruent 645 549
+seed 645
+congruent 646 550
+seed 646
+congruent 647 551
+seed 647
+congruent 648 542
+seed 648
+congruent 649 541
+seed 649
+congruent 650 543
+seed 650
+congruent 651 540
+seed 651
+congruent 652 545
+seed 652
+congruent 653 548
+seed 653
+congruent 654 546
+seed 654
+congruent 655 547
+seed 655
+congruent 656 544
+seed 656
+congruent 657 549
+seed 657
+congruent 658 551
+seed 658
+congruent 659 550
+seed 659
+congruent 660 543
+seed 660
+congruent 661 541
+seed 661
+congruent 662 542
+seed 662
+congruent 663 540
+seed 663
+congruent 664 546
+seed 664
+congruent 665 547
+seed 665
+congruent 666 544
+seed 666
+congruent 667 549
+seed 667
+congruent 668 545
+seed 668
+congruent 669 548
+seed 669
+congruent 670 550
+seed 670
+congruent 671 551
+seed 671
+congruent 672 543
+seed 672
+congruent 673 542
+seed 673
+congruent 674 541
+seed 674
+congruent 675 540
+seed 675
+congruent 676 547
+seed 676
+congruent 677 549
+seed 677
+congruent 678 548
+seed 678
+congruent 679 546
+seed 679
+congruent 680 545
+seed 680
+congruent 681 544
+seed 681
+congruent 682 551
+seed 682
+congruent 683 550
+seed 683
+congruent 684 543
+seed 684
+congruent 685 541
+seed 685
+congruent 686 542
+seed 686
+congruent 687 540
+seed 687
+congruent 688 549
+seed 688
+congruent 689 546
+seed 689
+congruent 690 547
+seed 690
+congruent 691 545
+seed 691
+congruent 692 548
+seed 692
+congruent 693 544
+seed 693
+congruent 694 551
+seed 694
+congruent 695 550
+seed 695
+congruent 696 542
+seed 696
+congruent 697 543
+seed 697
+congruent 698 541
+seed 698
+congruent 699 540
+seed 699
+congruent 700 548
+seed 700
+congruent 701 547
+seed 701
+congruent 702 545
+seed 702
+congruent 703 549
+seed 703
+congruent 704 546
+seed 704
+congruent 705 544
+seed 705
+congruent 706 551
+seed 706
+congruent 707 550
+seed 707
+congruent 719 714
+seed 719
+congruent 720 715
+seed 720
+congruent 721 718
+seed 721
+congruent 722 717
+seed 722
+congruent 723 716
+seed 723
+congruent 724 714
+seed 724
+congruent 725 718
+seed 725
+congruent 726 715
+seed 726
+congruent 727 717
+seed 727
+congruent 728 716
+seed 728
+congruent 729 709
+seed 729
+congruent 730 708
+seed 730
+congruent 731 712
+seed 731
+congruent 732 710
+seed 732
+congruent 733 711
+seed 733
+congruent 734 713
+seed 734
+congruent 735 709
+seed 735
+congruent 736 708
+seed 736
+congruent 737 710
+seed 737
+congruent 738 713
+seed 738
+congruent 739 711
+seed 739
+congruent 740 712
+seed 740
+congruent 741 709
+seed 741
+congruent 742 708
+seed 742
+congruent 743 713
+seed 743
+congruent 744 712
+seed 744
+congruent 745 711
+seed 745
+congruent 746 710
+seed 746
+congruent 760 754
+seed 760
+congruent 761 753
+seed 761
+congruent 762 757
+seed 762
+congruent 763 758
+seed 763
+congruent 764 755
+seed 764
+congruent 765 756
+seed 765
+congruent 766 759
+seed 766
+congruent 767 748
+seed 767
+congruent 768 747
+seed 768
+congruent 769 749
+seed 769
+congruent 770 750
+seed 770
+congruent 771 752
+seed 771
+congruent 772 751
+seed 772
+congruent 773 750
+seed 773
+congruent 774 749
+seed 774
+congruent 775 748
+seed 775
+congruent 776 747
+seed 776
+congruent 777 752
+seed 777
+congruent 778 751
+seed 778
+congruent 779 758
+seed 779
+congruent 780 755
+seed 780
+congruent 781 754
+seed 781
+congruent 782 756
+seed 782
+congruent 783 753
+seed 783
+congruent 784 757
+seed 784
+congruent 785 759
+seed 785
+congruent 786 756
+seed 786
+congruent 787 755
+seed 787
+congruent 788 758
+seed 788
+congruent 789 753
+seed 789
+congruent 790 754
+seed 790
+congruent 791 757
+seed 791
+congruent 792 759
+seed 792
+congruent 806 800
+seed 806
+congruent 807 799
+seed 807
+congruent 808 803
+seed 808
+congruent 809 804
+seed 809
+congruent 810 801
+seed 810
+congruent 811 802
+seed 811
+congruent 812 805
+seed 812
+congruent 813 794
+seed 813
+congruent 814 793
+seed 814
+congruent 815 795
+seed 815
+congruent 816 796
+seed 816
+congruent 817 798
+seed 817
+congruent 818 797
+seed 818
+congruent 819 796
+seed 819
+congruent 820 795
+seed 820
+congruent 821 794
+seed 821
+congruent 822 793
+seed 822
+congruent 823 798
+seed 823
+congruent 824 797
+seed 824
+congruent 825 804
+seed 825
+congruent 826 801
+seed 826
+congruent 827 800
+seed 827
+congruent 828 802
+seed 828
+congruent 829 799
+seed 829
+congruent 830 803
+seed 830
+congruent 831 805
+seed 831
+congruent 832 802
+seed 832
+congruent 833 801
+seed 833
+congruent 834 804
+seed 834
+congruent 835 799
+seed 835
+congruent 836 800
+seed 836
+congruent 837 803
+seed 837
+congruent 838 805
+seed 838
+congruent 865 850
+seed 865
+congruent 866 849
+seed 866
+congruent 867 853
+seed 867
+congruent 868 854
+seed 868
+congruent 869 855
+seed 869
+congruent 870 851
+seed 870
+congruent 871 852
+seed 871
+congruent 872 858
+seed 872
+congruent 873 859
+seed 873
+congruent 874 860
+seed 874
+congruent 875 861
+seed 875
+congruent 876 856
+seed 876
+congruent 877 857
+seed 877
+congruent 878 862
+seed 878
+congruent 879 863
+seed 879
+congruent 880 864
+seed 880
+congruent 881 840
+seed 881
+congruent 882 839
+seed 882
+congruent 883 841
+seed 883
+congruent 884 842
+seed 884
+congruent 885 843
+seed 885
+congruent 886 844
+seed 886
+congruent 887 845
+seed 887
+congruent 888 846
+seed 888
+congruent 889 848
+seed 889
+congruent 890 847
+seed 890
+congruent 891 842
+seed 891
+congruent 892 843
+seed 892
+congruent 893 844
+seed 893
+congruent 894 845
+seed 894
+congruent 895 840
+seed 895
+congruent 896 839
+seed 896
+congruent 897 841
+seed 897
+congruent 898 846
+seed 898
+congruent 899 848
+seed 899
+congruent 900 847
+seed 900
+congruent 901 843
+seed 901
+congruent 902 842
+seed 902
+congruent 903 841
+seed 903
+congruent 904 840
+seed 904
+congruent 905 846
+seed 905
+congruent 906 844
+seed 906
+congruent 907 845
+seed 907
+congruent 908 839
+seed 908
+congruent 909 848
+seed 909
+congruent 910 847
+seed 910
+congruent 911 846
+seed 911
+congruent 912 844
+seed 912
+congruent 913 843
+seed 913
+congruent 914 845
+seed 914
+congruent 915 842
+seed 915
+congruent 916 841
+seed 916
+congruent 917 840
+seed 917
+congruent 918 839
+seed 918
+congruent 919 848
+seed 919
+congruent 920 847
+seed 920
+congruent 921 845
+seed 921
+congruent 922 844
+seed 922
+congruent 923 846
+seed 923
+congruent 924 842
+seed 924
+congruent 925 843
+seed 925
+congruent 926 840
+seed 926
+congruent 927 839
+seed 927
+congruent 928 841
+seed 928
+congruent 929 848
+seed 929
+congruent 930 847
+seed 930
+congruent 931 852
+seed 931
+congruent 932 856
+seed 932
+congruent 933 857
+seed 933
+congruent 934 858
+seed 934
+congruent 935 849
+seed 935
+congruent 936 850
+seed 936
+congruent 937 851
+seed 937
+congruent 938 855
+seed 938
+congruent 939 862
+seed 939
+congruent 940 859
+seed 940
+congruent 941 860
+seed 941
+congruent 942 854
+seed 942
+congruent 943 853
+seed 943
+congruent 944 861
+seed 944
+congruent 945 863
+seed 945
+congruent 946 864
+seed 946
+congruent 947 855
+seed 947
+congruent 948 854
+seed 948
+congruent 949 860
+seed 949
+congruent 950 861
+seed 950
+congruent 951 856
+seed 951
+congruent 952 852
+seed 952
+congruent 953 851
+seed 953
+congruent 954 850
+seed 954
+congruent 955 858
+seed 955
+congruent 956 859
+seed 956
+congruent 957 862
+seed 957
+congruent 958 857
+seed 958
+congruent 959 849
+seed 959
+congruent 960 853
+seed 960
+congruent 961 864
+seed 961
+congruent 962 863
+seed 962
+congruent 963 854
+seed 963
+congruent 964 855
+seed 964
+congruent 965 851
+seed 965
+congruent 966 850
+seed 966
+congruent 967 858
+seed 967
+congruent 968 859
+seed 968
+congruent 969 860
+seed 969
+congruent 970 861
+seed 970
+congruent 971 856
+seed 971
+congruent 972 852
+seed 972
+congruent 973 849
+seed 973
+congruent 974 853
+seed 974
+congruent 975 857
+seed 975
+congruent 976 862
+seed 976
+congruent 977 863
+seed 977
+congruent 978 864
+seed 978
+congruent 979 856
+seed 979
+congruent 980 852
+seed 980
+congruent 981 851
+seed 981
+congruent 982 855
+seed 982
+congruent 983 862
+seed 983
+congruent 984 857
+seed 984
+congruent 985 858
+seed 985
+congruent 986 849
+seed 986
+congruent 987 850
+seed 987
+congruent 988 854
+seed 988
+congruent 989 860
+seed 989
+congruent 990 861
+seed 990
+congruent 991 859
+seed 991
+congruent 992 853
+seed 992
+congruent 993 864
+seed 993
+congruent 994 863
+seed 994
+congruent 995 858
+seed 995
+congruent 996 859
+seed 996
+congruent 997 860
+seed 997
+congruent 998 854
+seed 998
+congruent 999 852
+seed 999
+congruent 1000 856
+seed 1000
+congruent 1001 857
+seed 1001
+congruent 1002 862
+seed 1002
+congruent 1003 861
+seed 1003
+congruent 1004 855
+seed 1004
+congruent 1005 851
+seed 1005
+congruent 1006 850
+seed 1006
+congruent 1007 849
+seed 1007
+congruent 1008 853
+seed 1008
+congruent 1009 863
+seed 1009
+congruent 1010 864
+seed 1010
+congruent 1011 862
+seed 1011
+congruent 1012 857
+seed 1012
+congruent 1013 856
+seed 1013
+congruent 1014 859
+seed 1014
+congruent 1015 858
+seed 1015
+congruent 1016 852
+seed 1016
+congruent 1017 851
+seed 1017
+congruent 1018 855
+seed 1018
+congruent 1019 861
+seed 1019
+congruent 1020 860
+seed 1020
+congruent 1021 854
+seed 1021
+congruent 1022 849
+seed 1022
+congruent 1023 850
+seed 1023
+congruent 1024 853
+seed 1024
+congruent 1025 864
+seed 1025
+congruent 1026 863
+seed 1026
+congruent 1027 859
+seed 1027
+congruent 1028 858
+seed 1028
+congruent 1029 857
+seed 1029
+congruent 1030 862
+seed 1030
+congruent 1031 861
+seed 1031
+congruent 1032 860
+seed 1032
+congruent 1033 854
+seed 1033
+congruent 1034 852
+seed 1034
+congruent 1035 856
+seed 1035
+congruent 1036 855
+seed 1036
+congruent 1037 851
+seed 1037
+congruent 1038 850
+seed 1038
+congruent 1039 849
+seed 1039
+congruent 1040 853
+seed 1040
+congruent 1041 864
+seed 1041
+congruent 1042 863
+seed 1042
+congruent 1043 861
+seed 1043
+congruent 1044 860
+seed 1044
+congruent 1045 859
+seed 1045
+congruent 1046 855
+seed 1046
+congruent 1047 854
+seed 1047
+congruent 1048 858
+seed 1048
+congruent 1049 857
+seed 1049
+congruent 1050 862
+seed 1050
+congruent 1051 856
+seed 1051
+congruent 1052 852
+seed 1052
+congruent 1053 851
+seed 1053
+congruent 1054 850
+seed 1054
+congruent 1055 849
+seed 1055
+congruent 1056 853
+seed 1056
+congruent 1057 864
+seed 1057
+congruent 1058 863
+seed 1058
+congruent 1085 1070
+seed 1085
+congruent 1086 1069
+seed 1086
+congruent 1087 1073
+seed 1087
+congruent 1088 1074
+seed 1088
+congruent 1089 1075
+seed 1089
+congruent 1090 1071
+seed 1090
+congruent 1091 1072
+seed 1091
+congruent 1092 1078
+seed 1092
+congruent 1093 1079
+seed 1093
+congruent 1094 1080
+seed 1094
+congruent 1095 1081
+seed 1095
+congruent 1096 1076
+seed 1096
+congruent 1097 1077
+seed 1097
+congruent 1098 1082
+seed 1098
+congruent 1099 1083
+seed 1099
+congruent 1100 1084
+seed 1100
+congruent 1101 1060
+seed 1101
+congruent 1102 1059
+seed 1102
+congruent 1103 1061
+seed 1103
+congruent 1104 1062
+seed 1104
+congruent 1105 1063
+seed 1105
+congruent 1106 1064
+seed 1106
+congruent 1107 1065
+seed 1107
+congruent 1108 1066
+seed 1108
+congruent 1109 1068
+seed 1109
+congruent 1110 1067
+seed 1110
+congruent 1111 1062
+seed 1111
+congruent 1112 1063
+seed 1112
+congruent 1113 1064
+seed 1113
+congruent 1114 1065
+seed 1114
+congruent 1115 1060
+seed 1115
+congruent 1116 1059
+seed 1116
+congruent 1117 1061
+seed 1117
+congruent 1118 1066
+seed 1118
+congruent 1119 1068
+seed 1119
+congruent 1120 1067
+seed 1120
+congruent 1121 1063
+seed 1121
+congruent 1122 1062
+seed 1122
+congruent 1123 1061
+seed 1123
+congruent 1124 1060
+seed 1124
+congruent 1125 1066
+seed 1125
+congruent 1126 1064
+seed 1126
+congruent 1127 1065
+seed 1127
+congruent 1128 1059
+seed 1128
+congruent 1129 1068
+seed 1129
+congruent 1130 1067
+seed 1130
+congruent 1131 1066
+seed 1131
+congruent 1132 1064
+seed 1132
+congruent 1133 1063
+seed 1133
+congruent 1134 1065
+seed 1134
+congruent 1135 1062
+seed 1135
+congruent 1136 1061
+seed 1136
+congruent 1137 1060
+seed 1137
+congruent 1138 1059
+seed 1138
+congruent 1139 1068
+seed 1139
+congruent 1140 1067
+seed 1140
+congruent 1141 1065
+seed 1141
+congruent 1142 1064
+seed 1142
+congruent 1143 1066
+seed 1143
+congruent 1144 1062
+seed 1144
+congruent 1145 1063
+seed 1145
+congruent 1146 1060
+seed 1146
+congruent 1147 1059
+seed 1147
+congruent 1148 1061
+seed 1148
+congruent 1149 1068
+seed 1149
+congruent 1150 1067
+seed 1150
+congruent 1151 1072
+seed 1151
+congruent 1152 1076
+seed 1152
+congruent 1153 1077
+seed 1153
+congruent 1154 1078
+seed 1154
+congruent 1155 1069
+seed 1155
+congruent 1156 1070
+seed 1156
+congruent 1157 1071
+seed 1157
+congruent 1158 1075
+seed 1158
+congruent 1159 1082
+seed 1159
+congruent 1160 1079
+seed 1160
+congruent 1161 1080
+seed 1161
+congruent 1162 1074
+seed 1162
+congruent 1163 1073
+seed 1163
+congruent 1164 1081
+seed 1164
+congruent 1165 1083
+seed 1165
+congruent 1166 1084
+seed 1166
+congruent 1167 1075
+seed 1167
+congruent 1168 1074
+seed 1168
+congruent 1169 1080
+seed 1169
+congruent 1170 1081
+seed 1170
+congruent 1171 1076
+seed 1171
+congruent 1172 1072
+seed 1172
+congruent 1173 1071
+seed 1173
+congruent 1174 1070
+seed 1174
+congruent 1175 1078
+seed 1175
+congruent 1176 1079
+seed 1176
+congruent 1177 1082
+seed 1177
+congruent 1178 1077
+seed 1178
+congruent 1179 1069
+seed 1179
+congruent 1180 1073
+seed 1180
+congruent 1181 1084
+seed 1181
+congruent 1182 1083
+seed 1182
+congruent 1183 1074
+seed 1183
+congruent 1184 1075
+seed 1184
+congruent 1185 1071
+seed 1185
+congruent 1186 1070
+seed 1186
+congruent 1187 1078
+seed 1187
+congruent 1188 1079
+seed 1188
+congruent 1189 1080
+seed 1189
+congruent 1190 1081
+seed 1190
+congruent 1191 1076
+seed 1191
+congruent 1192 1072
+seed 1192
+congruent 1193 1069
+seed 1193
+congruent 1194 1073
+seed 1194
+congruent 1195 1077
+seed 1195
+congruent 1196 1082
+seed 1196
+congruent 1197 1083
+seed 1197
+congruent 1198 1084
+seed 1198
+congruent 1199 1076
+seed 1199
+congruent 1200 1072
+seed 1200
+congruent 1201 1071
+seed 1201
+congruent 1202 1075
+seed 1202
+congruent 1203 1082
+seed 1203
+congruent 1204 1077
+seed 1204
+congruent 1205 1078
+seed 1205
+congruent 1206 1069
+seed 1206
+congruent 1207 1070
+seed 1207
+congruent 1208 1074
+seed 1208
+congruent 1209 1080
+seed 1209
+congruent 1210 1081
+seed 1210
+congruent 1211 1079
+seed 1211
+congruent 1212 1073
+seed 1212
+congruent 1213 1084
+seed 1213
+congruent 1214 1083
+seed 1214
+congruent 1215 1078
+seed 1215
+congruent 1216 1079
+seed 1216
+congruent 1217 1080
+seed 1217
+congruent 1218 1074
+seed 1218
+congruent 1219 1072
+seed 1219
+congruent 1220 1076
+seed 1220
+congruent 1221 1077
+seed 1221
+congruent 1222 1082
+seed 1222
+congruent 1223 1081
+seed 1223
+congruent 1224 1075
+seed 1224
+congruent 1225 1071
+seed 1225
+congruent 1226 1070
+seed 1226
+congruent 1227 1069
+seed 1227
+congruent 1228 1073
+seed 1228
+congruent 1229 1083
+seed 1229
+congruent 1230 1084
+seed 1230
+congruent 1231 1082
+seed 1231
+congruent 1232 1077
+seed 1232
+congruent 1233 1076
+seed 1233
+congruent 1234 1079
+seed 1234
+congruent 1235 1078
+seed 1235
+congruent 1236 1072
+seed 1236
+congruent 1237 1071
+seed 1237
+congruent 1238 1075
+seed 1238
+congruent 1239 1081
+seed 1239
+congruent 1240 1080
+seed 1240
+congruent 1241 1074
+seed 1241
+congruent 1242 1069
+seed 1242
+congruent 1243 1070
+seed 1243
+congruent 1244 1073
+seed 1244
+congruent 1245 1084
+seed 1245
+congruent 1246 1083
+seed 1246
+congruent 1247 1079
+seed 1247
+congruent 1248 1078
+seed 1248
+congruent 1249 1077
+seed 1249
+congruent 1250 1082
+seed 1250
+congruent 1251 1081
+seed 1251
+congruent 1252 1080
+seed 1252
+congruent 1253 1074
+seed 1253
+congruent 1254 1072
+seed 1254
+congruent 1255 1076
+seed 1255
+congruent 1256 1075
+seed 1256
+congruent 1257 1071
+seed 1257
+congruent 1258 1070
+seed 1258
+congruent 1259 1069
+seed 1259
+congruent 1260 1073
+seed 1260
+congruent 1261 1084
+seed 1261
+congruent 1262 1083
+seed 1262
+congruent 1263 1081
+seed 1263
+congruent 1264 1080
+seed 1264
+congruent 1265 1079
+seed 1265
+congruent 1266 1075
+seed 1266
+congruent 1267 1074
+seed 1267
+congruent 1268 1078
+seed 1268
+congruent 1269 1077
+seed 1269
+congruent 1270 1082
+seed 1270
+congruent 1271 1076
+seed 1271
+congruent 1272 1072
+seed 1272
+congruent 1273 1071
+seed 1273
+congruent 1274 1070
+seed 1274
+congruent 1275 1069
+seed 1275
+congruent 1276 1073
+seed 1276
+congruent 1277 1084
+seed 1277
+congruent 1278 1083
+seed 1278
+congruent 1297 1296
+seed 1297
+congruent 1298 1295
+seed 1298
+congruent 1299 1296
+seed 1299
+congruent 1300 1295
+seed 1300
+congruent 1301 1296
+seed 1301
+congruent 1302 1295
+seed 1302
+congruent 1400 1397
+seed 1400
+congruent 1401 1399
+seed 1401
+congruent 1402 1398
+seed 1402
+congruent 1403 1397
+seed 1403
+congruent 1404 1399
+seed 1404
+congruent 1405 1398
+seed 1405
+congruent 1406 1395
+seed 1406
+congruent 1407 1394
+seed 1407
+congruent 1408 1396
+seed 1408
+congruent 1409 1395
+seed 1409
+congruent 1410 1394
+seed 1410
+congruent 1411 1396
+seed 1411
+congruent 1412 1395
+seed 1412
+congruent 1413 1394
+seed 1413
+congruent 1414 1396
+seed 1414
+congruent 1426 1415
+seed 1426
+congruent 1427 1417
+seed 1427
+congruent 1428 1416
+seed 1428
+congruent 1429 1419
+seed 1429
+congruent 1430 1418
+seed 1430
+congruent 1431 1420
+seed 1431
+congruent 1432 1421
+seed 1432
+congruent 1433 1422
+seed 1433
+congruent 1434 1423
+seed 1434
+congruent 1435 1425
+seed 1435
+congruent 1436 1424
+seed 1436
+congruent 1437 1422
+seed 1437
+congruent 1438 1421
+seed 1438
+congruent 1439 1423
+seed 1439
+congruent 1440 1425
+seed 1440
+congruent 1441 1424
+seed 1441
+congruent 1442 1417
+seed 1442
+congruent 1443 1416
+seed 1443
+congruent 1444 1415
+seed 1444
+congruent 1445 1419
+seed 1445
+congruent 1446 1418
+seed 1446
+congruent 1447 1420
+seed 1447
+congruent 1448 1416
+seed 1448
+congruent 1449 1415
+seed 1449
+congruent 1450 1417
+seed 1450
+congruent 1451 1419
+seed 1451
+congruent 1452 1418
+seed 1452
+congruent 1453 1420
+seed 1453
+congruent 1464 1460
+seed 1464
+congruent 1465 1461
+seed 1465
+congruent 1466 1463
+seed 1466
+congruent 1467 1462
+seed 1467
+congruent 1468 1460
+seed 1468
+congruent 1469 1461
+seed 1469
+congruent 1470 1463
+seed 1470
+congruent 1471 1462
+seed 1471
+congruent 1472 1455
+seed 1472
+congruent 1473 1454
+seed 1473
+congruent 1474 1456
+seed 1474
+congruent 1475 1457
+seed 1475
+congruent 1476 1458
+seed 1476
+congruent 1477 1459
+seed 1477
+congruent 1478 1461
+seed 1478
+congruent 1479 1460
+seed 1479
+congruent 1480 1463
+seed 1480
+congruent 1481 1462
+seed 1481
+congruent 1482 1461
+seed 1482
+congruent 1483 1460
+seed 1483
+congruent 1484 1463
+seed 1484
+congruent 1485 1462
+seed 1485
+congruent 1486 1455
+seed 1486
+congruent 1487 1457
+seed 1487
+congruent 1488 1454
+seed 1488
+congruent 1489 1456
+seed 1489
+congruent 1490 1458
+seed 1490
+congruent 1491 1459
+seed 1491
+congruent 1492 1461
+seed 1492
+congruent 1493 1460
+seed 1493
+congruent 1494 1463
+seed 1494
+congruent 1495 1462
+seed 1495
+congruent 1496 1455
+seed 1496
+congruent 1497 1456
+seed 1497
+congruent 1498 1457
+seed 1498
+congruent 1499 1454
+seed 1499
+congruent 1500 1459
+seed 1500
+congruent 1501 1458
+seed 1501
+congruent 1502 1456
+seed 1502
+congruent 1503 1455
+seed 1503
+congruent 1504 1457
+seed 1504
+congruent 1505 1454
+seed 1505
+congruent 1506 1458
+seed 1506
+congruent 1507 1459
+seed 1507
+congruent 1508 1456
+seed 1508
+congruent 1509 1457
+seed 1509
+congruent 1510 1455
+seed 1510
+congruent 1511 1454
+seed 1511
+congruent 1512 1459
+seed 1512
+congruent 1513 1458
+seed 1513
+congruent 1514 1457
+seed 1514
+congruent 1515 1456
+seed 1515
+congruent 1516 1455
+seed 1516
+congruent 1517 1454
+seed 1517
+congruent 1518 1458
+seed 1518
+congruent 1519 1459
+seed 1519
+congruent 1520 1457
+seed 1520
+congruent 1521 1455
+seed 1521
+congruent 1522 1456
+seed 1522
+congruent 1523 1454
+seed 1523
+congruent 1524 1459
+seed 1524
+congruent 1525 1458
+seed 1525
+congruent 1526 1457
+seed 1526
+congruent 1527 1456
+seed 1527
+congruent 1528 1455
+seed 1528
+congruent 1529 1454
+seed 1529
+congruent 1530 1459
+seed 1530
+congruent 1531 1458
+seed 1531
+congruent 1532 1456
+seed 1532
+congruent 1533 1455
+seed 1533
+congruent 1534 1457
+seed 1534
+congruent 1535 1454
+seed 1535
+congruent 1536 1459
+seed 1536
+congruent 1537 1458
+seed 1537
+congruent 1548 1539
+seed 1548
+congruent 1549 1538
+seed 1549
+congruent 1550 1540
+seed 1550
+congruent 1551 1541
+seed 1551
+congruent 1552 1539
+seed 1552
+congruent 1553 1538
+seed 1553
+congruent 1554 1541
+seed 1554
+congruent 1555 1540
+seed 1555
+congruent 1556 1542
+seed 1556
+congruent 1557 1543
+seed 1557
+congruent 1558 1545
+seed 1558
+congruent 1559 1544
+seed 1559
+congruent 1560 1547
+seed 1560
+congruent 1561 1546
+seed 1561
+congruent 1562 1542
+seed 1562
+congruent 1563 1543
+seed 1563
+congruent 1564 1545
+seed 1564
+congruent 1565 1546
+seed 1565
+congruent 1566 1544
+seed 1566
+congruent 1567 1547
+seed 1567
+congruent 1568 1539
+seed 1568
+congruent 1569 1538
+seed 1569
+congruent 1570 1541
+seed 1570
+congruent 1571 1540
+seed 1571
+congruent 1572 1539
+seed 1572
+congruent 1573 1538
+seed 1573
+congruent 1574 1540
+seed 1574
+congruent 1575 1541
+seed 1575
+congruent 1576 1539
+seed 1576
+congruent 1577 1538
+seed 1577
+congruent 1578 1541
+seed 1578
+congruent 1579 1540
+seed 1579
+congruent 1580 1542
+seed 1580
+congruent 1581 1543
+seed 1581
+congruent 1582 1547
+seed 1582
+congruent 1583 1545
+seed 1583
+congruent 1584 1546
+seed 1584
+congruent 1585 1544
+seed 1585
+congruent 1586 1542
+seed 1586
+congruent 1587 1543
+seed 1587
+congruent 1588 1546
+seed 1588
+congruent 1589 1547
+seed 1589
+congruent 1590 1545
+seed 1590
+congruent 1591 1544
+seed 1591
+congruent 1592 1543
+seed 1592
+congruent 1593 1542
+seed 1593
+congruent 1594 1545
+seed 1594
+congruent 1595 1547
+seed 1595
+congruent 1596 1546
+seed 1596
+congruent 1597 1544
+seed 1597
+congruent 1598 1543
+seed 1598
+congruent 1599 1542
+seed 1599
+congruent 1600 1546
+seed 1600
+congruent 1601 1547
+seed 1601
+congruent 1602 1545
+seed 1602
+congruent 1603 1544
+seed 1603
+congruent 1604 1543
+seed 1604
+congruent 1605 1542
+seed 1605
+congruent 1606 1547
+seed 1606
+congruent 1607 1545
+seed 1607
+congruent 1608 1546
+seed 1608
+congruent 1609 1544
+seed 1609
+congruent 1610 1543
+seed 1610
+congruent 1611 1542
+seed 1611
+congruent 1612 1546
+seed 1612
+congruent 1613 1545
+seed 1613
+congruent 1614 1547
+seed 1614
+congruent 1615 1544
+seed 1615
+congruent 1616 1543
+seed 1616
+congruent 1617 1542
+seed 1617
+congruent 1618 1547
+seed 1618
+congruent 1619 1546
+seed 1619
+congruent 1620 1545
+seed 1620
+congruent 1621 1544
+seed 1621
+congruent 1642 1622
+seed 1642
+congruent 1643 1624
+seed 1643
+congruent 1644 1623
+seed 1644
+congruent 1645 1625
+seed 1645
+congruent 1646 1627
+seed 1646
+congruent 1647 1626
+seed 1647
+congruent 1648 1629
+seed 1648
+congruent 1649 1628
+seed 1649
+congruent 1650 1631
+seed 1650
+congruent 1651 1630
+seed 1651
+congruent 1652 1632
+seed 1652
+congruent 1653 1633
+seed 1653
+congruent 1654 1634
+seed 1654
+congruent 1655 1635
+seed 1655
+congruent 1656 1637
+seed 1656
+congruent 1657 1636
+seed 1657
+congruent 1658 1638
+seed 1658
+congruent 1659 1639
+seed 1659
+congruent 1660 1641
+seed 1660
+congruent 1661 1640
+seed 1661
+congruent 1662 1635
+seed 1662
+congruent 1663 1634
+seed 1663
+congruent 1664 1636
+seed 1664
+congruent 1665 1637
+seed 1665
+congruent 1666 1638
+seed 1666
+congruent 1667 1639
+seed 1667
+congruent 1668 1641
+seed 1668
+congruent 1669 1640
+seed 1669
+congruent 1670 1635
+seed 1670
+congruent 1671 1637
+seed 1671
+congruent 1672 1634
+seed 1672
+congruent 1673 1636
+seed 1673
+congruent 1674 1639
+seed 1674
+congruent 1675 1638
+seed 1675
+congruent 1676 1641
+seed 1676
+congruent 1677 1640
+seed 1677
+congruent 1678 1637
+seed 1678
+congruent 1679 1636
+seed 1679
+congruent 1680 1635
+seed 1680
+congruent 1681 1634
+seed 1681
+congruent 1682 1639
+seed 1682
+congruent 1683 1638
+seed 1683
+congruent 1684 1641
+seed 1684
+congruent 1685 1640
+seed 1685
+congruent 1686 1636
+seed 1686
+congruent 1687 1635
+seed 1687
+congruent 1688 1637
+seed 1688
+congruent 1689 1634
+seed 1689
+congruent 1690 1639
+seed 1690
+congruent 1691 1638
+seed 1691
+congruent 1692 1641
+seed 1692
+congruent 1693 1640
+seed 1693
+congruent 1694 1623
+seed 1694
+congruent 1695 1622
+seed 1695
+congruent 1696 1625
+seed 1696
+congruent 1697 1624
+seed 1697
+congruent 1698 1626
+seed 1698
+congruent 1699 1627
+seed 1699
+congruent 1700 1629
+seed 1700
+congruent 1701 1630
+seed 1701
+congruent 1702 1628
+seed 1702
+congruent 1703 1631
+seed 1703
+congruent 1704 1632
+seed 1704
+congruent 1705 1633
+seed 1705
+congruent 1706 1624
+seed 1706
+congruent 1707 1623
+seed 1707
+congruent 1708 1627
+seed 1708
+congruent 1709 1622
+seed 1709
+congruent 1710 1625
+seed 1710
+congruent 1711 1626
+seed 1711
+congruent 1712 1629
+seed 1712
+congruent 1713 1631
+seed 1713
+congruent 1714 1630
+seed 1714
+congruent 1715 1628
+seed 1715
+congruent 1716 1633
+seed 1716
+congruent 1717 1632
+seed 1717
+congruent 1718 1624
+seed 1718
+congruent 1719 1625
+seed 1719
+congruent 1720 1622
+seed 1720
+congruent 1721 1627
+seed 1721
+congruent 1722 1623
+seed 1722
+congruent 1723 1626
+seed 1723
+congruent 1724 1631
+seed 1724
+congruent 1725 1629
+seed 1725
+congruent 1726 1630
+seed 1726
+congruent 1727 1628
+seed 1727
+congruent 1728 1632
+seed 1728
+congruent 1729 1633
+seed 1729
+congruent 1730 1623
+seed 1730
+congruent 1731 1626
+seed 1731
+congruent 1732 1624
+seed 1732
+congruent 1733 1625
+seed 1733
+congruent 1734 1622
+seed 1734
+congruent 1735 1627
+seed 1735
+congruent 1736 1630
+seed 1736
+congruent 1737 1629
+seed 1737
+congruent 1738 1631
+seed 1738
+congruent 1739 1628
+seed 1739
+congruent 1740 1633
+seed 1740
+congruent 1741 1632
+seed 1741
+congruent 1742 1625
+seed 1742
+congruent 1743 1623
+seed 1743
+congruent 1744 1624
+seed 1744
+congruent 1745 1626
+seed 1745
+congruent 1746 1627
+seed 1746
+congruent 1747 1622
+seed 1747
+congruent 1748 1630
+seed 1748
+congruent 1749 1631
+seed 1749
+congruent 1750 1629
+seed 1750
+congruent 1751 1628
+seed 1751
+congruent 1752 1632
+seed 1752
+congruent 1753 1633
+seed 1753
+congruent 1754 1625
+seed 1754
+congruent 1755 1627
+seed 1755
+congruent 1756 1626
+seed 1756
+congruent 1757 1624
+seed 1757
+congruent 1758 1623
+seed 1758
+congruent 1759 1622
+seed 1759
+congruent 1760 1631
+seed 1760
+congruent 1761 1630
+seed 1761
+congruent 1762 1629
+seed 1762
+congruent 1763 1628
+seed 1763
+congruent 1764 1633
+seed 1764
+congruent 1765 1632
+seed 1765
+congruent 1766 1626
+seed 1766
+congruent 1767 1625
+seed 1767
+congruent 1768 1623
+seed 1768
+congruent 1769 1627
+seed 1769
+congruent 1770 1624
+seed 1770
+congruent 1771 1622
+seed 1771
+congruent 1772 1630
+seed 1772
+congruent 1773 1631
+seed 1773
+congruent 1774 1629
+seed 1774
+congruent 1775 1628
+seed 1775
+congruent 1776 1633
+seed 1776
+congruent 1777 1632
+seed 1777
+congruent 1778 1627
+seed 1778
+congruent 1779 1624
+seed 1779
+congruent 1780 1625
+seed 1780
+congruent 1781 1623
+seed 1781
+congruent 1782 1626
+seed 1782
+congruent 1783 1622
+seed 1783
+congruent 1784 1631
+seed 1784
+congruent 1785 1629
+seed 1785
+congruent 1786 1630
+seed 1786
+congruent 1787 1628
+seed 1787
+congruent 1788 1633
+seed 1788
+congruent 1789 1632
+seed 1789
+congruent 1796 1791
+seed 1796
+congruent 1797 1790
+seed 1797
+congruent 1798 1792
+seed 1798
+congruent 1799 1793
+seed 1799
+congruent 1800 1795
+seed 1800
+congruent 1801 1794
+seed 1801
+congruent 1802 1793
+seed 1802
+congruent 1803 1795
+seed 1803
+congruent 1804 1794
+seed 1804
+congruent 1805 1791
+seed 1805
+congruent 1806 1790
+seed 1806
+congruent 1807 1792
+seed 1807
+congruent 1808 1793
+seed 1808
+congruent 1809 1795
+seed 1809
+congruent 1810 1794
+seed 1810
+congruent 1815 1812
+seed 1815
+congruent 1816 1811
+seed 1816
+congruent 1817 1814
+seed 1817
+congruent 1818 1813
+seed 1818
+congruent 1819 1812
+seed 1819
+congruent 1820 1811
+seed 1820
+congruent 1821 1813
+seed 1821
+congruent 1822 1814
+seed 1822
+congruent 1823 1812
+seed 1823
+congruent 1824 1811
+seed 1824
+congruent 1825 1813
+seed 1825
+congruent 1826 1814
+seed 1826
+seed 260
+seed 262
+seed 261
+seed 263
+seed 264
+seed 257
+seed 256
+seed 268
+seed 259
+seed 248
+seed 270
+seed 267
+seed 272
+seed 269
+seed 273
+seed 274
+seed 275
+seed 276
+seed 279
+seed 281
+seed 282
+seed 283
+seed 284
+seed 285
+seed 286
+seed 287
+seed 288
+seed 289
+seed 290
+seed 291
+seed 292
+seed 293
+seed 294
+seed 295
+seed 296
+seed 297
+seed 298
+seed 299
+seed 300
+seed 301
+seed 302
+seed 303
+seed 304
+seed 277
+seed 254
+seed 306
+seed 307
+seed 265
+seed 308
+seed 255
+seed 280
+seed 309
+seed 312
+seed 313
+seed 311
+seed 314
+seed 315
+seed 316
+seed 266
+seed 317
+seed 318
+seed 322
+seed 305
+seed 321
+seed 320
+seed 327
+seed 325
+seed 324
+seed 326
+seed 310
+seed 244
+seed 328
+seed 377
+seed 378
+seed 376
+seed 375
+seed 319
+seed 323
+seed 381
+seed 461
+seed 379
+seed 380
+seed 470
+seed 460
+seed 278
+seed 475
+seed 474
+seed 384
+seed 473
+seed 477
+seed 471
+seed 472
+seed 382
+seed 478
+seed 271
+seed 480
+seed 481
+seed 482
+seed 488
+seed 476
+seed 483
+seed 485
+seed 459
+seed 484
+seed 479
+seed 486
+seed 490
+seed 489
+seed 383
+seed 494
+seed 492
+seed 493
+seed 487
+seed 499
+seed 504
+seed 496
+seed 500
+seed 498
+seed 501
+seed 506
+seed 495
+seed 505
+seed 497
+seed 510
+seed 503
+seed 509
+seed 491
+seed 512
+seed 513
+seed 515
+seed 520
+seed 502
+seed 519
+seed 522
+seed 518
+seed 514
+seed 508
+seed 526
+seed 527
+seed 523
+seed 525
+seed 529
+seed 528
+seed 532
+seed 533
+seed 535
+seed 524
+seed 516
+seed 507
+seed 517
+seed 511
+seed 536
+seed 538
+seed 542
+seed 540
+seed 541
+seed 544
+seed 543
+seed 548
+seed 545
+seed 546
+seed 547
+seed 521
+seed 539
+seed 530
+seed 554
+seed 550
+seed 549
+seed 551
+seed 552
+seed 553
+seed 531
+seed 710
+seed 709
+seed 559
+seed 556
+seed 714
+seed 715
+seed 716
+seed 717
+seed 718
+seed 747
+seed 748
+seed 749
+seed 750
+seed 751
+seed 752
+seed 557
+seed 712
+seed 713
+seed 708
+seed 753
+seed 754
+seed 755
+seed 793
+seed 794
+seed 795
+seed 796
+seed 797
+seed 798
+seed 756
+seed 758
+seed 711
+seed 759
+seed 555
+seed 799
+seed 800
+seed 805
+seed 801
+seed 802
+seed 804
+seed 839
+seed 840
+seed 841
+seed 842
+seed 843
+seed 844
+seed 848
+seed 845
+seed 846
+seed 849
+seed 757
+seed 850
+seed 851
+seed 852
+seed 854
+seed 803
+seed 855
+seed 856
+seed 857
+seed 853
+seed 858
+seed 859
+seed 863
+seed 864
+seed 860
+seed 558
+seed 1059
+seed 861
+seed 862
+seed 534
+seed 1060
+seed 1061
+seed 537
+seed 1068
+seed 1062
+seed 1069
+seed 1063
+seed 1064
+seed 1065
+seed 1066
+seed 1070
+seed 1071
+seed 1072
+seed 1074
+seed 1075
+seed 1076
+seed 1077
+seed 1083
+seed 1279
+seed 1280
+seed 1281
+seed 1282
+seed 1283
+seed 1284
+seed 1285
+seed 1286
+seed 1287
+seed 1288
+seed 1289
+seed 1290
+seed 1291
+seed 1292
+seed 1293
+seed 1294
+seed 1078
+seed 1084
+seed 1079
+seed 1080
+seed 1081
+seed 1073
+seed 1082
+seed 1296
+seed 1303
+seed 1307
+seed 1305
+seed 1306
+seed 847
+seed 1308
+seed 1310
+seed 1315
+seed 1309
+seed 1317
+seed 1318
+seed 1319
+seed 1321
+seed 1320
+seed 1322
+seed 1324
+seed 1323
+seed 1329
+seed 1330
+seed 1327
+seed 1314
+seed 1328
+seed 1326
+seed 1332
+seed 1331
+seed 1325
+seed 1311
+seed 1335
+seed 1336
+seed 1334
+seed 1339
+seed 1337
+seed 1338
+seed 1316
+seed 1313
+seed 1340
+seed 1312
+seed 1341
+seed 1342
+seed 1344
+seed 1347
+seed 1348
+seed 1345
+seed 1346
+seed 1343
+seed 1349
+seed 1353
+seed 1354
+seed 1355
+seed 1350
+seed 1351
+seed 1352
+seed 1304
+seed 1365
+seed 1067
+seed 1295
+seed 1367
+seed 1357
+seed 1333
+seed 1360
+seed 1371
+seed 1368
+seed 1369
+seed 1361
+seed 1370
+seed 1364
+seed 1362
+seed 1363
+seed 1373
+seed 1374
+seed 1372
+seed 1375
+sig 132	60 29 420 1320 844 0 0 4.6993 1680.684 28932.22 12xpentagonal-rotunda+20xtridiminished-icosahedron+60xpentagonal-antiprism
+seed 1359
+seed 1380
+seed 1366
+seed 1377
+seed 1376
+seed 1382
+seed 1384
+seed 1383
+seed 1389
+seed 1385
+seed 1388
+seed 1397
+seed 1398
+seed 1399
+seed 1396
+seed 1378
+seed 1379
+seed 1418
+seed 1419
+seed 1420
+seed 1421
+seed 1422
+seed 1423
+seed 1424
+seed 1425
+seed 1390
+seed 1416
+seed 1415
+seed 1417
+seed 1391
+seed 1395
+seed 1381
+seed 1392
+seed 1393
+seed 1356
+seed 1387
+seed 1458
+seed 1386
+seed 1540
+seed 1459
+seed 1541
+seed 1358
+seed 1545
+seed 1546
+seed 1544
+seed 1622
+seed 1623
+seed 1624
+seed 1625
+seed 1626
+seed 1627
+seed 1628
+seed 1629
+seed 1630
+seed 1631
+seed 1632
+seed 1633
+seed 1547
+seed 1463
+seed 1454
+seed 1456
+seed 1638
+seed 1457
+seed 1639
+seed 1455
+seed 1790
+seed 1791
+seed 1792
+seed 1542
+seed 1462
+seed 1543
+seed 1795
+seed 1794
+seed 1394
+seed 1813
+seed 1641
+seed 1814
+seed 1793
+seed 1460
+seed 1634
+seed 1636
+seed 1833
+seed 1834
+seed 1637
+seed 1640
+seed 1837
+seed 1838
+seed 1539
+seed 1812
+seed 1831
+seed 1828
+seed 1843
+seed 1844
+seed 1461
+seed 1635
+seed 1841
+seed 1832
+seed 1830
+seed 1842
+seed 1846
+seed 1836
+seed 1840
+seed 1538
+seed 1811
+seed 1835
+seed 1827
+seed 1845
+seed 1829
+seed 1839
