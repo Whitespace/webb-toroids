@@ -1,0 +1,74 @@
+config depth=2 any=2 min-group=60 near=0 only=all seeds=all range=None nseeds=1847 max-radius=10 max-pieces=600
+congruent seeds: 1180 are rotated copies of an earlier seed of this run and count as finished unsearched (--all-seeds searches them too)
+through links [0, 0, 0, 259, 384, 409, 43, 0, 26, 0, 196]
+join: directions [0, 0, 0, 1181, 517, 276, 129, 0, 52, 0, 127] rotation classes [0, 0, 0, 9461, 5481, 2403, 422, 0, 289, 0, 1466] (through [0, 0, 0, 17, 13, 27, 15, 0, 15, 0, 24]) merged directions [0, 0, 0, 3617013, 1192805, 576461, 91813, 0, 58177, 0, 137181] (through [0, 0, 0, 6889, 2041, 991, 3289, 0, 1345, 0, 641])
+solids 127 seeds 1847 (1180 already done) threads 15 axtab [0, 0, 0, 2452, 1543, 813, 247, 0, 106, 0, 356] links [0, 0, 0, 34405, 36408, 20639, 697, 0, 530, 0, 9136]
+centre filter on (icosahedral recipes), tables in 0.08s
+seeds done 1190/1847 18s
+seeds done 1200/1847 56s
+seeds done 1210/1847 67s
+seeds done 1220/1847 137s
+seeds done 1230/1847 236s
+seeds done 1240/1847 280s
+seeds done 1250/1847 328s
+seeds done 1260/1847 416s
+seeds done 1270/1847 483s
+seeds done 1280/1847 564s
+seeds done 1290/1847 599s
+seeds done 1300/1847 607s
+seeds done 1310/1847 659s
+seeds done 1320/1847 684s
+seeds done 1330/1847 753s
+seeds done 1340/1847 802s
+seeds done 1350/1847 846s
+seeds done 1360/1847 898s
+seeds done 1370/1847 968s
+seeds done 1380/1847 1020s
+seeds done 1390/1847 1084s
+seeds done 1400/1847 1116s
+seeds done 1410/1847 1116s
+seeds done 1420/1847 1116s
+seeds done 1430/1847 1163s
+seeds done 1440/1847 1200s
+seeds done 1450/1847 1250s
+seeds done 1460/1847 1301s
+seeds done 1470/1847 1339s
+seeds done 1480/1847 1414s
+seeds done 1490/1847 1477s
+seeds done 1500/1847 1531s
+seeds done 1510/1847 1572s
+seeds done 1520/1847 1648s
+seeds done 1530/1847 1754s
+seeds done 1540/1847 1854s
+seeds done 1550/1847 1907s
+seeds done 1560/1847 1926s
+seeds done 1570/1847 1938s
+seeds done 1580/1847 1941s
+seeds done 1590/1847 1955s
+seeds done 1600/1847 1971s
+seeds done 1610/1847 1995s
+seeds done 1620/1847 2006s
+seeds done 1630/1847 2016s
+seeds done 1640/1847 2027s
+seeds done 1650/1847 2027s
+seeds done 1660/1847 2036s
+seeds done 1670/1847 2055s
+seeds done 1680/1847 2088s
+seeds done 1690/1847 2108s
+seeds done 1700/1847 2137s
+seeds done 1710/1847 2154s
+seeds done 1720/1847 2165s
+seeds done 1730/1847 2211s
+seeds done 1740/1847 2231s
+seeds done 1750/1847 2246s
+seeds done 1760/1847 2257s
+seeds done 1770/1847 2262s
+seeds done 1780/1847 2277s
+seeds done 1790/1847 2294s
+seeds done 1800/1847 2302s
+seeds done 1810/1847 2308s
+seeds done 1820/1847 2322s
+seeds done 1830/1847 2329s
+seeds done 1840/1847 2351s
+seeds done 1847/1847 2448s
+done 2448.5s tests 26046579736375 hits 1497441263 unique 0 reasons {"q-prescreen": 690928923, "overlap-quick": 17229374, "RAQT": 46, "genus0": 356, "seed-congruent": 1180, "overlap-centre": 659, "overlap-sphere": 23971260, "known-hull": 28, "centre-overlap": 43364256860, "seed-dead": 107, "q-proxy": 144468200, "pruned-subtrees": 3675793617, "overlap-chain": 40688, "nonmanifold": 10, "prefix-overlap": 7040, "seed-overlap": 7571052, "valid": 52, "prefix-q": 620664843, "overlap": 129858}
