@@ -1,0 +1,484 @@
+config depth=2 any=2 min-group=60 near=0 only=all seeds=all range=None nseeds=331 max-radius=9 max-faces=20 max-pieces=400
+congruent 17 16
+seed 17
+congruent 18 15
+seed 18
+congruent 19 14
+seed 19
+congruent 20 15
+seed 20
+congruent 21 14
+seed 21
+congruent 22 16
+seed 22
+congruent 23 16
+seed 23
+congruent 30 27
+seed 30
+congruent 31 29
+seed 31
+congruent 32 28
+seed 32
+congruent 33 27
+seed 33
+congruent 34 29
+seed 34
+congruent 35 28
+seed 35
+congruent 36 25
+seed 36
+congruent 37 24
+seed 37
+congruent 38 26
+seed 38
+congruent 39 25
+seed 39
+congruent 40 24
+seed 40
+congruent 41 26
+seed 41
+congruent 42 25
+seed 42
+congruent 43 24
+seed 43
+congruent 44 26
+seed 44
+congruent 49 47
+seed 49
+congruent 50 48
+seed 50
+congruent 51 46
+seed 51
+congruent 52 45
+seed 52
+congruent 53 46
+seed 53
+congruent 54 45
+seed 54
+congruent 55 46
+seed 55
+congruent 56 45
+seed 56
+congruent 57 46
+seed 57
+congruent 58 45
+seed 58
+congruent 59 47
+seed 59
+congruent 60 48
+seed 60
+congruent 61 46
+seed 61
+congruent 62 45
+seed 62
+congruent 63 47
+seed 63
+congruent 64 48
+seed 64
+congruent 65 47
+seed 65
+congruent 66 48
+seed 66
+congruent 67 48
+seed 67
+congruent 68 47
+seed 68
+congruent 69 48
+seed 69
+congruent 70 47
+seed 70
+congruent 71 48
+seed 71
+congruent 72 47
+seed 72
+congruent 73 48
+seed 73
+congruent 74 47
+seed 74
+congruent 75 48
+seed 75
+congruent 76 47
+seed 76
+congruent 137 135
+seed 137
+congruent 138 136
+seed 138
+congruent 139 132
+seed 139
+congruent 140 131
+seed 140
+congruent 141 133
+seed 141
+congruent 142 134
+seed 142
+congruent 143 136
+seed 143
+congruent 144 135
+seed 144
+congruent 145 136
+seed 145
+congruent 146 135
+seed 146
+congruent 147 132
+seed 147
+congruent 148 133
+seed 148
+congruent 149 134
+seed 149
+congruent 150 131
+seed 150
+congruent 151 135
+seed 151
+congruent 152 136
+seed 152
+congruent 153 136
+seed 153
+congruent 154 135
+seed 154
+congruent 155 132
+seed 155
+congruent 156 134
+seed 156
+congruent 157 133
+seed 157
+congruent 158 131
+seed 158
+congruent 159 134
+seed 159
+congruent 160 132
+seed 160
+congruent 161 131
+seed 161
+congruent 162 133
+seed 162
+congruent 163 134
+seed 163
+congruent 164 133
+seed 164
+congruent 165 132
+seed 165
+congruent 166 131
+seed 166
+congruent 167 133
+seed 167
+congruent 168 132
+seed 168
+congruent 169 134
+seed 169
+congruent 170 131
+seed 170
+congruent 171 133
+seed 171
+congruent 172 134
+seed 172
+congruent 173 132
+seed 173
+congruent 174 131
+seed 174
+congruent 175 134
+seed 175
+congruent 176 133
+seed 176
+congruent 177 132
+seed 177
+congruent 178 131
+seed 178
+congruent 179 133
+seed 179
+congruent 180 132
+seed 180
+congruent 181 134
+seed 181
+congruent 182 131
+seed 182
+congruent 186 185
+seed 186
+congruent 187 184
+seed 187
+congruent 188 183
+seed 188
+congruent 189 184
+seed 189
+congruent 190 183
+seed 190
+congruent 191 185
+seed 191
+congruent 192 184
+seed 192
+congruent 193 183
+seed 193
+congruent 222 221
+seed 222
+congruent 223 220
+seed 223
+congruent 224 221
+seed 224
+congruent 225 220
+seed 225
+congruent 226 221
+seed 226
+congruent 227 220
+seed 227
+congruent 261 258
+seed 261
+congruent 262 260
+seed 262
+congruent 263 259
+seed 263
+congruent 264 258
+seed 264
+congruent 265 260
+seed 265
+congruent 266 259
+seed 266
+congruent 267 256
+seed 267
+congruent 268 255
+seed 268
+congruent 269 257
+seed 269
+congruent 270 256
+seed 270
+congruent 271 255
+seed 271
+congruent 272 257
+seed 272
+congruent 273 256
+seed 273
+congruent 274 255
+seed 274
+congruent 275 257
+seed 275
+congruent 282 277
+seed 282
+congruent 283 276
+seed 283
+congruent 284 278
+seed 284
+congruent 285 279
+seed 285
+congruent 286 281
+seed 286
+congruent 287 280
+seed 287
+congruent 288 279
+seed 288
+congruent 289 281
+seed 289
+congruent 290 280
+seed 290
+congruent 291 277
+seed 291
+congruent 292 276
+seed 292
+congruent 293 278
+seed 293
+congruent 294 279
+seed 294
+congruent 295 281
+seed 295
+congruent 296 280
+seed 296
+congruent 301 298
+seed 301
+congruent 302 297
+seed 302
+congruent 303 300
+seed 303
+congruent 304 299
+seed 304
+congruent 305 298
+seed 305
+congruent 306 297
+seed 306
+congruent 307 299
+seed 307
+congruent 308 300
+seed 308
+congruent 309 298
+seed 309
+congruent 310 297
+seed 310
+congruent 311 299
+seed 311
+congruent 312 300
+seed 312
+seed 14
+seed 15
+seed 13
+seed 16
+seed 12
+seed 7
+seed 27
+seed 10
+seed 28
+seed 29
+seed 1
+seed 11
+seed 2
+seed 24
+seed 3
+seed 9
+seed 4
+seed 26
+seed 82
+seed 83
+seed 84
+seed 85
+seed 86
+seed 87
+seed 88
+seed 89
+seed 90
+seed 91
+seed 92
+seed 0
+seed 6
+seed 8
+seed 5
+seed 78
+seed 45
+seed 80
+seed 48
+seed 47
+seed 46
+seed 25
+seed 94
+seed 100
+seed 97
+seed 98
+seed 95
+seed 99
+seed 81
+seed 103
+seed 104
+seed 93
+seed 107
+seed 96
+seed 101
+seed 117
+seed 118
+seed 119
+seed 120
+seed 121
+seed 122
+seed 77
+seed 108
+seed 79
+seed 109
+seed 105
+seed 102
+seed 106
+seed 112
+seed 123
+seed 126
+seed 124
+seed 130
+seed 125
+seed 129
+seed 111
+seed 127
+seed 185
+seed 110
+seed 131
+seed 116
+seed 115
+seed 128
+seed 113
+seed 133
+seed 134
+seed 195
+seed 114
+seed 132
+seed 135
+seed 194
+seed 183
+seed 208
+seed 209
+seed 210
+seed 211
+seed 212
+seed 213
+seed 214
+seed 215
+seed 216
+seed 217
+seed 218
+seed 219
+seed 184
+seed 136
+seed 196
+seed 199
+seed 207
+seed 200
+seed 202
+seed 206
+seed 232
+seed 205
+seed 201
+seed 231
+seed 220
+seed 221
+seed 228
+seed 229
+seed 240
+seed 230
+seed 239
+seed 235
+seed 197
+seed 237
+seed 234
+seed 233
+seed 241
+seed 243
+seed 203
+seed 247
+seed 238
+seed 246
+seed 204
+seed 257
+seed 258
+seed 259
+seed 260
+seed 276
+seed 277
+seed 278
+seed 244
+seed 236
+seed 242
+seed 280
+seed 245
+seed 281
+seed 299
+seed 249
+seed 255
+seed 248
+seed 250
+seed 254
+seed 279
+seed 319
+seed 320
+seed 300
+seed 251
+seed 323
+seed 324
+seed 253
+seed 317
+seed 314
+seed 256
+seed 329
+seed 330
+seed 318
+seed 252
+seed 316
+seed 297
+seed 327
+seed 321
+seed 315
+seed 298
+seed 322
+seed 198
+seed 313
+seed 325
+seed 328
+seed 326

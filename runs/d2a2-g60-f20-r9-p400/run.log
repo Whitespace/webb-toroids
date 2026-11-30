@@ -1,0 +1,26 @@
+config depth=2 any=2 min-group=60 near=0 only=all seeds=all range=None nseeds=331 max-radius=9 max-faces=20 max-pieces=400
+congruent seeds: 152 are rotated copies of an earlier seed of this run and count as finished unsearched (--all-seeds searches them too)
+through links [0, 0, 0, 75, 70, 55, 37, 0, 8, 0, 5]
+join: directions [0, 0, 0, 360, 148, 92, 44, 0, 37, 0, 12] rotation classes [0, 0, 0, 2776, 1081, 372, 228, 0, 79, 0, 65] (through [0, 0, 0, 11, 8, 12, 15, 0, 7, 0, 5]) merged directions [0, 0, 0, 359635, 96817, 21566, 23371, 0, 8489, 0, 8081] (through [0, 0, 0, 499, 217, 61, 949, 0, 233, 0, 61])
+solids 127 seeds 331 (152 already done) threads 15 axtab [0, 0, 0, 735, 427, 164, 97, 0, 48, 0, 15] links [0, 0, 0, 5193, 2242, 1300, 463, 0, 104, 0, 65]
+centre filter on (icosahedral recipes), tables in 0.08s
+seeds done 160/331 1s
+seeds done 170/331 1s
+seeds done 180/331 1s
+seeds done 190/331 2s
+seeds done 200/331 3s
+seeds done 210/331 3s
+seeds done 220/331 4s
+seeds done 230/331 4s
+seeds done 240/331 5s
+seeds done 250/331 5s
+seeds done 260/331 6s
+seeds done 270/331 7s
+seeds done 280/331 8s
+seeds done 290/331 8s
+seeds done 300/331 8s
+seeds done 310/331 9s
+seeds done 320/331 9s
+seeds done 330/331 9s
+seeds done 331/331 10s
+done 9.6s tests 88753075507 hits 7336203 unique 0 reasons {"q-proxy": 157126, "seed-congruent": 152, "prefix-q": 2887811, "seed-overlap": 52321, "overlap-sphere": 111188, "overlap-centre": 113, "nonmanifold": 10, "RAQT": 46, "seed-dead": 47, "centre-overlap": 36670272, "overlap-quick": 254754, "valid": 52, "overlap-chain": 2608, "overlap": 3370, "q-prescreen": 3919048, "known-hull": 28, "pruned-subtrees": 3084757, "prefix-overlap": 123}
