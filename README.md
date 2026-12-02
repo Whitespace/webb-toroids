@@ -368,3 +368,43 @@ congruent-seed cut, the scan engine and the centre filter are off under `--hull`
 `windows/` holds a library of hull windows (convex unit-edged polygons such as the 12-gons of
 Webb's toroid) with the solids that can frame them, built by `src/bin/windows.rs`. See
 `windows/README.md`.
+
+## Exact search
+
+`src/bin/exact` is a second search for the same node-and-strut toroids, done in exact arithmetic
+(`mise run exact -- --depth 3 --any 2 --links struts --max-radius 9 --out runs/x`). It takes the
+same grammar flags as the main search (`--depth`, `--any`, `--links`, `--max-radius`,
+`--max-pieces`, `--only`, `--seed-range`) and writes the same `results.tsv`, `results.jsonl` and
+`off/`. `--list` prints every solid with its status and the joints it presents.
+
+How it works:
+
+- One fixed icosahedral frame: the 60 rotations with entries in Q(phi), and the "star" of 61
+  lines (the 2-, 3- and 5-fold axes and the 30 images of (1, 1, 0)). Numbers live in
+  K = Q(phi)(sqrt(phi + 2), sqrt 3, sqrt 2), degree 16 over Q (`field.rs`).
+- A joint is a regular 3-, 4-, 5-, 6-, 8- or 10-gon with unit edges, every edge on a star line.
+  There are 606 of them up to translation (`frame.rs`).
+- A solid put on a joint is computed once, exactly: which of its other faces are joints again and
+  where, and which of its own rotation axes are axis lines of the frame (`place.rs`). A chain is
+  then a walk from joint to joint that adds exact translations; no rotation is multiplied along
+  the way.
+- A chain closes when the end piece's axis and the seed's axis are two frame lines that meet. That
+  is one exact equation, linear in the translation, looked up by hash (`main.rs`, `ends`). The
+  centre is exact, so the tests that depend only on the centre are cached per centre.
+- A candidate is then checked by the same `validate` as the main search (floating point).
+
+Scope. 52 of the 127 solids have a pose with every edge on the star. 44 more are exact as a
+compound of those (for example the pentagonal antiprism, which in Webb's toroid is turned 36
+degrees from the frame). The other 31 are outside this formulation and the exact search never
+places them: the snub solids, the sphenocorona family, the square, hexagonal, octagonal and
+decagonal antiprisms and the gyroelongated solids built on them. `--list` names them. A chain
+whose joints are not among the 606 is also outside; all 682 recorded icosahedral results (217
+distinct rows) are inside.
+
+Measured on the 31-solid benchmark (`--depth 3 --any 2 --links struts --max-radius 9
+--max-pieces 400`, 4 cores): both searches return the same 73 toroids; the main search takes 51
+CPU-seconds, the exact search 102.
+
+`WIDE_SIG=1` (both binaries) adds the hull faces and the Q-edge count to the dedupe signature.
+With it both return the same 77: the default signature merges four toroids whose vertex sets have
+the same radii but different convex hulls.

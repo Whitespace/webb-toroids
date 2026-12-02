@@ -26,3 +26,7 @@ run = "python viewer/build_viewer.py viewer/picks.json"
 [tasks.windows]
 description = "Window library search, e.g. mise run windows -- --min-n 12 --out windows/out (see windows/README.md)"
 run = "cargo run --release --bin windows --"
+
+[tasks.exact]
+description = "Exact-arithmetic node-and-strut search, e.g. mise run exact -- --depth 3 --any 2 --links struts --out runs/x (see README, Exact search)"
+run = "cargo run --release --bin exact --"
