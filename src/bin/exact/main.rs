@@ -269,7 +269,6 @@ fn hit(ctx: &mut Ctx, centre: V3, df: V3, e: &Placed, xi: usize) {
                 let (mut m1, mut m3) = (0.0, 0.0);
                 for p in &r.pts { let dd = dist(*p, centre); m1 += dd; m3 += dd * dd * dd; }
                 let sig = format!("{} {} {} {} {} {} {} {:.4} {:.3} {:.2} {}", r.gorder, r.genus, r.nv, r.ne, r.nf, r.a_viol, r.q_missing, r.rcirc, m1, m3, names.join("+"));
-                let sig = if std::env::var("WIDE_SIG").is_ok() { format!("{} q{} h{:?}", sig, r.q_edges, r.hull_faces) } else { sig };
                 let mut sh = ctx.out.lock().unwrap();
                 if sh.seen.insert(sig.clone()) {
                     ctx.found += 1;

@@ -405,6 +405,9 @@ Measured on the 31-solid benchmark (`--depth 3 --any 2 --links struts --max-radi
 --max-pieces 400`, 4 cores): both searches return the same 73 toroids; the main search takes 51
 CPU-seconds, the exact search 102.
 
-`WIDE_SIG=1` (both binaries) adds the hull faces and the Q-edge count to the dedupe signature.
-With it both return the same 77: the default signature merges four toroids whose vertex sets have
-the same radii but different convex hulls.
+The `hull_faces` and `Q_edges` columns are not a function of the toroid: the same toroid reached
+by a longer chain (more representative pieces) can list more hull faces and Q edges. On the
+benchmark, toroid 9 of the main search comes out with 13, 15 or 22 hull-face entries depending on
+the chain, while the vertex sets are congruent (same radii and same pairwise distances). The
+dedupe signature does not use those columns and is right to merge them; a count of distinct hulls
+keyed on `hull_faces` can count one hull more than once.
