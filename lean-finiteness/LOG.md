@@ -53,3 +53,12 @@ Hypotheses Theorem A will need, with the reason each is necessary:
 - the whole assembly connected through shared faces (else a loose piece can float in a cavity);
 - at every vertex the pieces there are connected through shared faces containing that vertex (else two parts can pivot about a common vertex). For a solid whose boundary is a surface this always holds, but it is stated as a hypothesis for now;
 - (Q) in the weak form: the two ends of every hull edge are vertices of one common piece.
+
+## 2026-12-22 04:29 Stopped
+
+Work in this thread stopped on request; the Lean proof continues in a separate thread.
+State of the files at the stop:
+- `Packing.lean`, `TangentCone.lean`: compile, no sorry.
+- `HullGraph.lean` (diameter at most 2 N D): written, never compiled (Mathlib build had not reached `InnerProductSpace.Dual`).
+- `Rigid.lean` (a point in 3-space has at most two positions given its distances to three non-collinear points): does not compile yet. Two errors: in `inner_sub_eq_zero_of_dist_eq` and `eq_or_eq_of_dist_eq` the rewrite `norm_sub_sq_real` expands `‖x - a‖` as well; fix by naming `x - a` with `set` or `generalize` before rewriting.
+- Not started: definition of assemblies, finite corner types, Theorem A itself, large prisms and antiprisms, toroids not built from convex pieces.
